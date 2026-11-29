@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext'
 import { obtenerCooperativas } from './services/cooperativas.service'
 import { busesService } from './services/buses.service'
 import TabOficinistas from './TabOficinistas'
+import TabChoferes from './TabChoferes'
 import TabFlota from './TabFlota'
 import TabAsientos from './TabAsientos'
 import TabPersonalizacion from './TabPersonalizacion'
@@ -154,6 +155,7 @@ export default function PanelCoop() {
       {tab === 'asientos' && <TabAsientos cooperativaId={coop.id} />}
 
       {tab === 'oficinistas' && <TabOficinistas />}
+      {tab === 'choferes' && <TabChoferes />}
 
       {tab === 'personalizacion' && (identidad ? <TabPersonalizacion coop={identidad} /> : <p role="status">Cargando personalización…</p>)}
     </div>
