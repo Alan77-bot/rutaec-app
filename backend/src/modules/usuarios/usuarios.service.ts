@@ -62,7 +62,7 @@ function datosSesion(usuario: UsuarioLogin) {
     );
   }
 
-  let rol: "admin" | "cooperativa" | "oficinista" | "usuario";
+  let rol: "admin" | "cooperativa" | "oficinista" | "chofer" | "usuario";
   let coopId: string | null = null;
 
   if (roles.includes("ADMINISTRADOR")) {
@@ -79,6 +79,8 @@ function datosSesion(usuario: UsuarioLogin) {
       rol = "cooperativa";
     } else if (miembro.rol === "OFICINISTA") {
       rol = "oficinista";
+    } else if (miembro.rol === "CHOFER") {
+      rol = "chofer";
     } else {
       throw new ErrorAutenticacion(403, "La cuenta no tiene un rol habilitado.");
     }
