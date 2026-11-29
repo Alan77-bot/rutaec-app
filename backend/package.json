@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "correo:probar": "tsx scripts/probar-correo.ts",
     "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "keywords": [],

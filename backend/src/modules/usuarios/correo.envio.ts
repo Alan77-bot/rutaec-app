@@ -49,7 +49,7 @@ export function esRechazoDelDestinatario(error: unknown): boolean {
   return clasificarFalloSmtp(error) === "DESTINATARIO_RECHAZADO";
 }
 
-export type MotivoCorreo = "verificacion" | "recuperacion" | "cambio-correo";
+export type MotivoCorreo = "verificacion" | "recuperacion" | "cambio-correo" | "prueba";
 
 export async function enviarCorreoCuenta(opciones: {
   para: string;
