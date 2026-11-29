@@ -20,6 +20,7 @@ import tarjetaDemoRoutes from "../modules/pagos/tarjeta.demo.routes.js";
 import administracionRoutes from "../modules/administracion/administracion.routes.js";
 import revisionesRoutes from "../modules/pagos/revisiones.routes.js";
 import incidenciasRoutes from "../modules/pagos/incidencias.routes.js";
+import choferesRoutes from "../modules/choferes/choferes.routes.js";
 
 const router = Router();
 
@@ -40,6 +41,7 @@ router.use("/notificaciones", avisosRoutes);
 router.use("/pagos", pagosRoutes);
 router.use("/administracion", administracionRoutes);
 router.use("/oficinistas", oficinistasRoutes);
+router.use("/choferes", choferesRoutes);
 router.use("/gerentes", gerentesRoutes);
 router.use("/administracion/usuarios", usuariosAdminRoutes);
 
