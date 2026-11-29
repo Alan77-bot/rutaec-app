@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usuariosService } from './services/usuarios.service'
+import AyudaEntrega from './AyudaEntrega'
 import { esCorreoValido } from './correo.validacion'
 
 export default function RecuperarContrasena() {
@@ -88,6 +89,8 @@ export default function RecuperarContrasena() {
               {mensaje}
             </p>
           )}
+
+          {mensaje && <AyudaEntrega />}
 
           <button
             type="submit"
