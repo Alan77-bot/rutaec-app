@@ -4,6 +4,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { ErrorAutenticacion } from "./usuarios.service.js";
 import { enviarCodigoCambioCorreo } from "./perfil.correo.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 const camposPerfil = {
   id: true, nombres: true, apellidos: true, telefono: true, correo: true,
@@ -97,7 +98,7 @@ export async function cambiarClavePerfil(id: string, token: unknown, entrada: un
 export async function solicitarCorreoPerfil(id: string, token: unknown, entrada: unknown) {
   const d = datos(entrada, ["nuevoCorreo", "claveActual"]);
   const nuevoCorreo = texto(d.nuevoCorreo, "nuevo correo", 254).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevoCorreo)) throw error("Escribe un correo válido.");
+  if (!esCorreoValido(nuevoCorreo)) throw error("Escribe un correo válido.");
   const anterior = await comprobarClave(id, d.claveActual);
   if (anterior.correo.toLowerCase() === nuevoCorreo) throw error("Escribe un correo diferente del actual.");
   const codigo = randomInt(0, 1000000).toString().padStart(6, "0");

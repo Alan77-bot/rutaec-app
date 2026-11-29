@@ -1,4 +1,5 @@
 import { obtenerTransporte } from "./correo.transporte.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 export async function enviarCodigoVerificacion(
   destinatario: string,
@@ -9,7 +10,7 @@ export async function enviarCodigoVerificacion(
 
   if (
     correo.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)
+    !esCorreoValido(correo)
   ) {
     throw new Error("El correo de destino no es válido.");
   }

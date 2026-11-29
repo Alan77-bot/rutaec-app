@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
 import { enviarCodigoVerificacion } from "./correo.service.js";
 import { ErrorAutenticacion } from "./usuarios.service.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 const DURACION_CODIGO_MS = 10 * 60 * 1000;
 
@@ -45,7 +46,7 @@ export async function registrarUsuario(entrada: unknown) {
   const telefono = leerTexto(datos, "telefono", 10);
   const clave = datos.clave;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+  if (!esCorreoValido(correo)) {
     throw new ErrorAutenticacion(400, "El correo no tiene un formato válido.");
   }
 
