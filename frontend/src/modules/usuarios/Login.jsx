@@ -6,6 +6,7 @@ import { RUTA_POR_ROL } from '../../data/usuarios'
 import RegistroForm from './RegistroForm'
 import VerificarCorreo from './VerificarCorreo'
 import { usuariosService } from './services/usuarios.service'
+import { esCorreoValido } from './correo.validacion'
 
 export default function Login() {
   const { sesion, cargando, iniciarSesion, avisar, config } = useApp()
@@ -95,7 +96,7 @@ export default function Login() {
 
     setError('')
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+    if (!esCorreoValido(correo.trim())) {
       setError('Escribe un correo electrónico válido.')
       return
     }

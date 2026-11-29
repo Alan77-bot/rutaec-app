@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usuariosService } from './services/usuarios.service'
+import { esCorreoValido } from './correo.validacion'
 
 export default function RecuperarContrasena() {
   const [correo, setCorreo] = useState('')
@@ -20,7 +21,7 @@ export default function RecuperarContrasena() {
 
     if (
       correoLimpio.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)
+      !esCorreoValido(correoLimpio)
     ) {
       setError('Escribe un correo electrónico válido.')
       return
