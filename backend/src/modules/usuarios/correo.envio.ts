@@ -41,6 +41,14 @@ export function clasificarFalloSmtp(error: unknown): CausaFalloCorreo {
   return "DESCONOCIDA";
 }
 
+/**
+ * true cuando el servidor del destinatario rechazó la dirección: conviene pedir que la
+ * revise. En cualquier otro caso el problema es del servicio y basta con reintentar.
+ */
+export function esRechazoDelDestinatario(error: unknown): boolean {
+  return clasificarFalloSmtp(error) === "DESTINATARIO_RECHAZADO";
+}
+
 export type MotivoCorreo = "verificacion" | "recuperacion" | "cambio-correo";
 
 export async function enviarCorreoCuenta(opciones: {

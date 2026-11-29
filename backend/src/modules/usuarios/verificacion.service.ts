@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
 import { enviarCodigoVerificacion } from "./correo.service.js";
+import { esRechazoDelDestinatario } from "./correo.envio.js";
 import { ErrorAutenticacion } from "./usuarios.service.js";
 import { esCorreoValido } from "./correo.validacion.js";
 
@@ -308,7 +309,7 @@ export async function reenviarCodigo(entrada: unknown) {
       codigo,
       verificacion.vence_en
     );
-  } catch {
+  } catch (fallo) {
     await prisma.tokens_acceso.updateMany({
       where: {
         id: verificacion.id,
@@ -320,10 +321,15 @@ export async function reenviarCodigo(entrada: unknown) {
       },
     });
 
-    throw new ErrorAutenticacion(
-      503,
-      "No pudimos enviar el código. Espera un minuto e inténtalo nuevamente."
-    );
+    throw esRechazoDelDestinatario(fallo)
+      ? new ErrorAutenticacion(
+          422,
+          "El servidor de tu correo no aceptó el mensaje. Revisa que la dirección esté bien escrita."
+        )
+      : new ErrorAutenticacion(
+          503,
+          "No pudimos enviar el código. Espera un minuto e inténtalo nuevamente."
+        );
   }
 
   return {
