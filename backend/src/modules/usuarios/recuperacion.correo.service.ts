@@ -1,4 +1,4 @@
-import { obtenerTransporte } from "./correo.transporte.js";
+import { enviarCorreoCuenta } from "./correo.envio.js";
 import { esCorreoValido } from "./correo.validacion.js";
 
 export async function enviarEnlaceRecuperacion(
@@ -8,10 +8,7 @@ export async function enviarEnlaceRecuperacion(
 ): Promise<void> {
   const correo = destinatario.trim();
 
-  if (
-    correo.length > 254 ||
-    !esCorreoValido(correo)
-  ) {
+  if (!esCorreoValido(correo)) {
     throw new Error("El correo de destino no es válido.");
   }
 
@@ -60,40 +57,24 @@ export async function enviarEnlaceRecuperacion(
     timeZone: "America/Guayaquil",
   }).format(venceEn);
 
-  const { transporte: cliente, usuario } = obtenerTransporte();
-
-  try {
-    const resultado = await cliente.sendMail({
-      from: {
-        name: "RutaEC",
-        address: usuario,
-      },
-      to: {
-        address: correo,
-        name: "",
-      },
-      subject: "Recupera tu contraseña de RutaEC",
-      text: [
-        "Recuperación de contraseña — RutaEC",
-        "",
-        "Recibimos una solicitud para cambiar la contraseña de tu cuenta.",
-        "",
-        "Abre este enlace para establecer una nueva contraseña:",
-        enlace.toString(),
-        "",
-        `El enlace vence el ${vencimiento}, hora de Ecuador continental.`,
-        "Solo puede utilizarse una vez.",
-        "No compartas este enlace con otras personas.",
-        "",
-        "Si no solicitaste este cambio, ignora el mensaje.",
-        "Tu contraseña no cambia hasta completar el proceso.",
-      ].join("\n"),
-    });
-
-    if (resultado.accepted.length === 0) {
-      throw new Error("El servidor no aceptó el destinatario.");
-    }
-  } catch {
-    throw new Error("No se pudo enviar el correo de recuperación.");
-  }
+  await enviarCorreoCuenta({
+    para: correo,
+    motivo: "recuperacion",
+    asunto: "Recupera tu contraseña de RutaEC",
+    texto: [
+      "Recuperación de contraseña — RutaEC",
+      "",
+      "Recibimos una solicitud para cambiar la contraseña de tu cuenta.",
+      "",
+      "Abre este enlace para establecer una nueva contraseña:",
+      enlace.toString(),
+      "",
+      `El enlace vence el ${vencimiento}, hora de Ecuador continental.`,
+      "Solo puede utilizarse una vez.",
+      "No compartas este enlace con otras personas.",
+      "",
+      "Si no solicitaste este cambio, ignora el mensaje.",
+      "Tu contraseña no cambia hasta completar el proceso.",
+    ].join("\n"),
+  });
 }
