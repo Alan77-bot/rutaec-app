@@ -32,7 +32,6 @@ import Viajes from "./modules/horarios/Viajes";
 import RecuperarContrasena from "./modules/usuarios/RecuperarContrasena";
 import RestablecerContrasena from "./modules/usuarios/RestablecerContrasena";
 import { esPersonal, inicioPorRol } from './data/acceso';
-import SelectorCooperativa from './components/SelectorCooperativa';
 import CorreoLocal from './modules/usuarios/CorreoLocal';
 
 function Inicio() {
@@ -95,7 +94,6 @@ export default function ViajaYaRoutes() {
   return (
     <>
       <MarcoPanel>
-      {!esPersonal(sesion?.rol) && ['/', '/buscar'].includes(loc.pathname) && <SelectorCooperativa />}
 
       <main key={loc.pathname} className="pagina">
         <Routes>
