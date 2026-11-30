@@ -1,0 +1,38 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAXIMO_PASAJEROS, ajustarSeleccion, armarPasajeros, conservarDatosReserva, leerCantidad } from '../src/modules/reservas/compra.pasajeros.js';
+
+test('la cantidad siempre queda entre 1 y el máximo del servidor', () => {
+  assert.equal(MAXIMO_PASAJEROS, 10);
+  assert.equal(leerCantidad('2'), 2);
+  assert.equal(leerCantidad('0'), 1);
+  assert.equal(leerCantidad('-3'), 1);
+  assert.equal(leerCantidad('50'), 10);
+  assert.equal(leerCantidad('2.7'), 2);
+  assert.equal(leerCantidad('abc'), 1);
+  assert.equal(leerCantidad(null), 1);
+});
+
+test('al bajar la cantidad se conservan los primeros asientos', () => {
+  assert.deepEqual(ajustarSeleccion(['1A', '1B', '2A'], 2), ['1A', '1B']);
+  assert.deepEqual(ajustarSeleccion(['1A'], 3), ['1A']);
+});
+
+test('al volver a elegir asientos no se pierden los datos ya escritos', () => {
+  const crear = (asientoId) => ({ asientoId, nombre: '', cedula: '', asiento: asientoId, categoria: 'NORMAL', precio: 3.5 });
+  const previos = [{ asientoId: 'a1', nombre: 'Carla Ruiz', cedula: '1710034065', asiento: 'a1', categoria: 'NORMAL', precio: 3 }];
+  const nuevos = armarPasajeros(['a1', 'a2'], previos, crear);
+  assert.equal(nuevos[0].nombre, 'Carla Ruiz');
+  assert.equal(nuevos[0].precio, 3.5, 'el precio se toma fresco del servidor');
+  assert.equal(nuevos[1].nombre, '');
+});
+
+test('la confirmación conserva la fecha de nacimiento pero toma los nombres corregidos', () => {
+  const crear = (p) => ({ asientoId: p.asientoId, nombres: p.nombre, tipoDocumento: 'CEDULA', paisDocumento: 'EC', fechaNacimiento: '', validacionId: '', politicaId: '', documentoVerificado: false });
+  const previos = [{ asientoId: 'a1', nombres: 'Carla', tipoDocumento: 'CEDULA', paisDocumento: 'EC', fechaNacimiento: '1995-04-10', validacionId: 'v1', politicaId: '', documentoVerificado: false }];
+  const [dato] = conservarDatosReserva([{ asientoId: 'a1', nombre: 'Carla María' }], previos, crear);
+  assert.equal(dato.nombres, 'Carla María');
+  assert.equal(dato.fechaNacimiento, '1995-04-10');
+  assert.equal(dato.validacionId, 'v1');
+  assert.equal(conservarDatosReserva([{ asientoId: 'a9', nombre: 'Nuevo' }], previos, crear)[0].fechaNacimiento, '');
+});
