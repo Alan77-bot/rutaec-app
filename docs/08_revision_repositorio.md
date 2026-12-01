@@ -25,6 +25,8 @@ Ejemplos de entorno sin secretos reales, instrucciones, Node 24.19.0, PostgreSQL
 Tests incluyen tests/ y compilan antes de leer dist; lint cubre JS/JSX. CI comprueba frontend/backend y PostgreSQL aislado.
 
 Verificación local: lint y build del frontend correctos, 21 tests de frontend aprobados; backend compilado con 166 tests aprobados y 15 omitidos por falta de base de integración. La ejecución del backend necesitó permitir conexiones HTTP temporales a localhost. No se usó una base operativa para esta comprobación.
+
+La ejecución posterior con PostgreSQL 17 efímero, esquema y datos preparados desde cero aprobó 205 tests de backend sin omisiones. Los jobs Frontend y Backend e integración pasaron en GitHub Actions: https://github.com/Alan77-bot/rutaec-app/actions/runs/46563388206 . El PR #74 contiene las correcciones; todavía requiere revisión independiente antes del merge.
 No se modifican ventas operativas ni se borran ramas ajenas.
 
 ## Decisiones humanas pendientes
