@@ -10,12 +10,7 @@ export const RUTA_DESTACADAS = '/api/publicidad/destacadas'
 export async function obtenerDestacadas(signal) {
   const respuesta = await fetch(RUTA_DESTACADAS, { signal, headers: { Accept: 'application/json' } })
   if (respuesta.status === 404) return []
-  let cuerpo = null
-  try {
-    cuerpo = await respuesta.json()
-  } catch {
-    cuerpo = null
-  }
+  const cuerpo = await respuesta.json().catch(() => null)
   if (!respuesta.ok) throw new Error(cuerpo?.error ?? 'No pudimos cargar las frecuencias patrocinadas.')
   return normalizarDestacadas(cuerpo?.data)
 }
