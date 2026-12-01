@@ -68,7 +68,7 @@ function Protegida({ roles, children }) {
 }
 
 export default function ViajaYaRoutes() {
-  const { aviso, cargando, errorRed, reintentar, sesion } = useApp();
+  const { aviso, cargando, errorRed, reintentar } = useApp();
   const loc = useLocation();
 
   useEffect(() => {
@@ -94,7 +94,6 @@ export default function ViajaYaRoutes() {
   return (
     <>
       <MarcoPanel>
-
       <main key={loc.pathname} className="pagina">
         <Routes>
           <Route path="/reporte-operativo" element={<Protegida roles={["oficinista","cooperativa","admin"]}><ReporteOperativo /></Protegida>} />
