@@ -1,6 +1,36 @@
 # Historial de versiones
 
-## 0.3.0 — En preparación
+## Pendiente de publicación
+
+- Reproducibilidad, ejemplos de entorno, documentación y controles de calidad (#73).
+- Los paquetes se alinean con 0.3.2; esta rama no publica otra versión.
+
+## 0.3.2 — 2026-11-05
+
+- Corrige comprobantes bancarios de ventanilla sin iniciar otro cobro.
+- Conserva método, cuenta y pago originales; incluye dos pruebas de regresión.
+- Integración: PR #68 (main) y #69 (develop).
+
+## 0.3.1 — 2026-11-05
+
+- Corrige caracteres mal codificados en avisos de sesión y administración.
+- Integración: PR #66 (main) y #67 (develop).
+
+## 0.2.0 — 2026-11-04
+
+- Personalización por cooperativa, gestión operativa, reservas, pagos y documentos.
+- Integración: PR #62.
+
+## 0.1.0 — Línea base histórica
+
+- Etiqueta de la primera entrega. Se conserva aunque no tenga una release publicada.
+
+## Nota sobre v0.3.0
+
+Se detectó la etiqueta v0.3.0 sobre 3d370f3 (v0.2.0). Su referencia correcta es el merge ba889b3 del PR #64. La corrección se registra en las notas públicas; no altera los commits originales.
+
+
+## 0.3.0 — 2026-11-05
 
 ### Funcionalidades
 
