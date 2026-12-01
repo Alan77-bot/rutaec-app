@@ -34,7 +34,7 @@ Se adopta el modelo **Gitflow** adaptado al trabajo en equipo:
 [feature/xxx]        ●---●           ●---● (Tareas individuales por módulo)
 ```
 
-* **`main`**: Rama protegida que contiene únicamente versiones estables listas para producción y demostración. Cada versión se etiqueta con un `tag` (ej. `v0.1.0`).
+* **`main`**: Rama destinada a contener únicamente versiones estables listas para producción y demostración. Cada versión se etiqueta con un `tag` (ej. `v0.1.0`).
 * **`develop`**: Rama base para el desarrollo del equipo donde se integran los Pull Requests aprobados.
 * **`feature/<issue_id>-<nombre>`**: Ramas temporales creadas a partir de `develop` para implementar funcionalidades específicas.
 * **`hotfix/<issue_id>-<nombre>`**: Ramas urgentes creadas desde `main` para corregir fallos críticos detectados en entregas.
@@ -62,7 +62,7 @@ Cada commit debe seguir la estructura:
 ## 5. Control de Cambios con Jira Service Management
 
 ### Comité de Control de Cambios (CCB - Change Control Board)
-El CCB está conformado por 2 integrantes del equipo (I1 e I6) y tiene las siguientes funciones:
+La designación nominal del comité requiere acuerdo del equipo vigente; I1 e I6 corresponden a una propuesta histórica, no a una aprobación actual. Sus funciones son:
 * Evaluar el impacto técnico y funcional de cada Petición de Cambio (RFC - Request For Change).
 * Aprobar, rechazar o postergar cambios en la línea base del sistema.
 
@@ -74,3 +74,7 @@ $$\text{Solicitud (RFC)} \longrightarrow \text{Evaluación de Impacto} \longrigh
 3. **Decisión:** El ticket pasa a estado *Aprobado* o *Rechazado*.
 4. **Implementación:** El desarrollador asignado crea la rama `feature/` referenciando el ID de Jira.
 5. **Auditoría:** Se genera un **Dashboard en Jira** con métricas de cambios aprobados, cerrados y rechazados para la auditoría de configuración.
+
+## Estado verificado del repositorio
+
+La revisión del 30/11/2026 detectó reglas desactivadas y PR históricos sin las dos aprobaciones vigentes. Las políticas de este documento son requisitos, no evidencia de que se cumplieron en cada PR. Consultar docs/08_revision_repositorio.md y verificar el estado actual de Settings y CI.

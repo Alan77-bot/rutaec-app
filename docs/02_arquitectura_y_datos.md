@@ -25,7 +25,7 @@ RutaEC implementa una arquitectura desacoplada basada en capas, diseñada para e
                   │
       ▼
 [ Base de Datos Relacional ]
-      PostgreSQL 18 (Local con Docker / Nube con Neon.tech)
+      PostgreSQL 17 en Docker local (el dump histórico fue exportado con PostgreSQL 18; verificar compatibilidad al restaurar en otros entornos)
       (Esquema: rutaec)
 ```
 

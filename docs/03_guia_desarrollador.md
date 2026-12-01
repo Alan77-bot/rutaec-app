@@ -1,95 +1,77 @@
-# Guía del Desarrollador y Despliegue
+# Desarrollo, instalación y pruebas
 
-**Proyecto:** RutaEC — Sistema de Venta de Pasajes Interprovinciales en Ecuador  
-**Carrera:** Ingeniería de Software — FISEI — Universidad Técnica de Ambato (UTA)  
+## Entorno
 
----
+Git, Node 24.19.0, npm y Docker Desktop con motor Linux para PostgreSQL 17.
+Clonar https://github.com/Alan77-bot/rutaec-app.git, entrar y cambiar a develop.
 
-## 1. Requisitos del Entorno
-Para trabajar en el proyecto localmente se requiere:
-* **Node.js:** Versión 20.x o superior (`node -v`).
-* **npm:** Versión 10.x o superior (`npm -v`).
-* **Docker y Docker Compose:** Docker Desktop con soporte WSL2 en Windows o Linux nativo.
-* **Git:** Configurado con nombre y correo institucional.
-
----
-
-## 2. Configuración Inicial (Paso a Paso)
-
-### 1. Clonar el repositorio
-```bash
-git clone https://github.com/tu-organizacion/rutaec-app.git
-cd rutaec-app
-git switch develop
+```powershell
+Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+docker compose up --build -d
+docker compose ps
 ```
 
-### 2. Configurar variables de entorno
-```bash
-cp .env.example .env
-cp .env.example backend/.env
+No sobrescribir configuración existente. Los ejemplos son locales: API 3000, frontend 5173 y PostgreSQL 5433.
+Sin SMTP el correo solo se guarda localmente en desarrollo. Configurar SMTP_USER/SMTP_PASS para entrega real con el transporte Gmail existente.
+
+## Desarrollo local
+
+Mantener PostgreSQL iniciado y alinear DATABASE_URL con el .env raíz.
+Desde backend: npm ci, npx prisma generate y npm run dev.
+Desde otra terminal en frontend: npm ci y npm run dev.
+La URL local usa localhost:5433; Compose usa postgres:5432.
+
+## Primer administrador en una base nueva
+
+No se garantiza una cuenta ni contraseña pública de administrador.
+Registrar una cuenta en la interfaz y verificarla en Correo local. Desde una conexión PostgreSQL local autorizada, conceder ADMINISTRADOR al correo propio:
+
+```sql
+BEGIN;
+SET search_path TO rutaec, public;
+INSERT INTO roles(codigo, nombre) VALUES ('ADMINISTRADOR', 'Administrador')
+ON CONFLICT (codigo) DO NOTHING;
+INSERT INTO roles_globales(usuario_id, rol)
+SELECT id, 'ADMINISTRADOR' FROM usuarios
+WHERE correo = 'REEMPLAZAR_POR_TU_CORREO' AND activo AND correo_verificado_en IS NOT NULL
+ON CONFLICT DO NOTHING;
+COMMIT;
 ```
-Edita `.env` si deseas apuntar a una instancia remota de **Neon.tech** o mantén los valores por defecto para Docker local.
 
----
+Verificar que se insertó el rol, cerrar sesión y entrar otra vez. La concesión requiere acceso administrativo a la base; no se ofrece en el registro público.
+No ejecutar preparadores DEMO en bases operativas.
 
-## 3. Ejecución con Docker Compose (Recomendado)
-Docker Compose levanta el contenedor de PostgreSQL (puerto 5433), el Backend API (puerto 3000) y el Frontend Vite (puerto 5173):
+## Datos existentes
 
-```bash
-docker compose up --build
+Respaldar antes de actualizar. Los SQL se inicializan en orden: schema, catálogo, configuración, ventanilla. Revisar cuáles ya fueron aplicados.
+No ejecutar migraciones Prisma desde un esquema vacío sobre una base existente. SQL y Prisma deben mantenerse alineados; regenerar cliente al cambiar el modelo.
+No borrar volúmenes para actualizar. Probar backup y restauración antes de cambiar almacenamiento.
+Compose conserva su configuración de almacenamiento existente. Antes de reutilizar una instalación, comprobar los montajes y la ubicación real de PGDATA con docker inspect; no mover datos ni reemplazar volúmenes sin respaldo y restauración verificada.
+
+## Calidad
+
+Desde la raíz, después de npm ci en ambas carpetas y prisma generate desde backend:
+
+```powershell
+npm run typecheck --prefix backend
+npm test --prefix backend
+npm run lint --prefix frontend
+npm test --prefix frontend
+npm run build --prefix frontend
 ```
 
-Para detener los servicios:
-```bash
-docker compose down
-```
+El pretest compila el backend antes de leer dist; se incluyen src y tests. Las pruebas de frontend se serializan.
+No considerar una omisión como prueba aprobada.
 
----
+## Integración aislada
 
-## 4. Ejecución en Modo Desarrollo (Local sin Contenedores)
+CI inicia PostgreSQL 17 efímero y aplica los cuatro SQL de init y database/scripts/datos_prueba_viajes.sql.
+Ejecuta la suite con RUTAEC_TEST_DB=1, NODE_ENV=development y TARJETA_MODO_DEMO=true. Las credenciales son sintéticas; no se conecta a Neon ni a bases operativas.
+Los tests crean ventas y cuentas ficticias; nunca utilizar una base real.
+Los archivos se ejecutan secuencialmente para evitar conflictos de asientos. Los fallos deben fallar el job; revisar cualquier omisión de pruebas opcionales.
 
-### Backend:
-```bash
-cd backend
-npm install
-npx prisma generate
-npm run dev
-```
-El servidor backend iniciará en `http://localhost:3000` con recarga en vivo (`tsx watch`).
+## Entrega
 
-### Frontend:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-La aplicación web estará disponible en `http://localhost:5173`.
-
----
-
-## 5. Comandos Útiles de Prisma y Base de Datos
-* **Generar cliente de Prisma:**
-  ```bash
-  cd backend && npx prisma generate
-  ```
-* **Aplicar migraciones:**
-  ```bash
-  cd backend && npx prisma migrate dev
-  ```
-* **Abrir Prisma Studio (Explorador visual de datos):**
-  ```bash
-  cd backend && npx prisma studio
-  ```
-
----
-
-## 6. Verificación de Código y Calidad (Linter y Tipos)
-Antes de enviar cualquier Pull Request:
-```bash
-# En backend
-cd backend && npm run typecheck
-
-# En frontend
-cd frontend && npm run build
-```
-Ambos comandos deben finalizar sin errores tipográficos o de sintaxis TypeScript.
+Adjuntar comandos, resultados y límites reales al PR. Compilar no sustituye comprobar un flujo completo.
+Consultar CONTRIBUTING.md y CHANGELOG.md.
