@@ -1,0 +1,92 @@
+/* Frecuencias patrocinadas de la portada (PUB-02). */
+.destacadas { padding-top: 8px; }
+
+.destacadas-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 32px; flex-wrap: wrap; margin-bottom: 20px; }
+.destacadas-cab h2 { font-size: 2rem; margin: 0; }
+.destacadas-cab .etiqueta { margin-bottom: 4px; }
+.destacadas-cab > p { max-width: 420px; margin: 0; color: var(--suave); font-size: .92rem; }
+
+.destacadas-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+
+.destacada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--linea);
+  border-top: 4px solid var(--c, var(--pino));
+  border-radius: var(--radio);
+  background: #fff;
+  box-shadow: var(--sombra);
+  animation: destacada-entra .45s ease both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  transition: transform .2s, box-shadow .2s;
+}
+.destacada:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(27, 63, 104, .14); }
+
+.destacada-cab { display: flex; align-items: center; gap: 10px; padding-top: 6px; }
+.destacada-coop { display: grid; min-width: 0; flex: 1; }
+.destacada-coop b { color: var(--c, var(--pino)); line-height: 1.25; }
+.destacada-coop small { color: var(--suave); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.chip-patrocinado {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  padding: 3px 10px;
+  border-radius: 0 0 8px 8px;
+  background: #fdf1df;
+  color: #8a5300;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.destacada-ruta { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--display); font-size: 1.25rem; font-weight: 700; color: var(--tinta); }
+.destacada-ruta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.destacada-ruta svg { flex-shrink: 0; color: var(--acento); }
+
+.destacada-meta { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--suave); font-size: .88rem; }
+.destacada-nota { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--arena); color: var(--tinta); font-size: .8rem; }
+
+.destacada-btn { margin-top: auto; justify-content: center; }
+.destacada-btn svg { transition: transform .2s; }
+.destacada-btn:hover svg { transform: translateX(3px); }
+.destacada-pie { color: var(--suave); font-size: .75rem; text-align: center; }
+
+.destacada-cargando {
+  min-height: 210px;
+  border-top-color: var(--linea);
+  background: linear-gradient(100deg, var(--arena) 30%, #fff 50%, var(--arena) 70%) 0 0 / 300% 100%;
+  animation: destacada-brillo 1.3s linear infinite;
+}
+
+.destacadas-aviso { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 18px; border-radius: var(--radio); background: var(--arena); color: var(--suave); }
+.destacadas-aviso p { margin: 0; flex: 1; min-width: 220px; }
+.destacadas-aviso svg { color: var(--pino-2); flex-shrink: 0; }
+
+@keyframes destacada-entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes destacada-brillo { to { background-position: -300% 0; } }
+
+/* Celular: una fila que se desliza con el dedo, mostrando parte de la siguiente tarjeta. */
+@media (max-width: 640px) {
+  .destacadas-cab h2 { font-size: 1.55rem; }
+  .destacadas-lista {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    margin: 0;
+    padding: 4px 2px 12px;
+    scrollbar-width: none;
+  }
+  .destacadas-lista::-webkit-scrollbar { display: none; }
+  .destacada { flex: 0 0 84%; scroll-snap-align: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .destacada, .destacada-cargando { animation: none; }
+  .destacada:hover { transform: none; }
+}
