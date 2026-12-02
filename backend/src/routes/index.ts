@@ -1,3 +1,4 @@
+import guardadoBusRoutes from "../modules/buses/flota.guardado.routes.js";
 import planosRoutes from "../modules/buses/planos.routes.js";
 import categoriasRoutes from "../modules/buses/categorias.routes.js";
 import publicidadRoutes from "../modules/publicidad/publicidad.routes.js";
@@ -32,6 +33,7 @@ router.use("/publicidad", publicidadRoutes);
 
 router.use("/usuarios", usuariosRoutes);
 router.use("/cooperativas", cooperativasRoutes);
+router.use("/flota", guardadoBusRoutes);
 router.use("/ventas", ventanillaRoutes);
 router.use("/buses", busesRoutes);
 router.use("/flota", personalBusRoutes);

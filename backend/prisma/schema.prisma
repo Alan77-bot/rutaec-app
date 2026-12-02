@@ -964,6 +964,17 @@ model viajes {
   @@schema("rutaec")
 }
 
+model reservas_numeracion_bus {
+  id String @id @db.Uuid
+  cooperativa_id String @db.Uuid
+  usuario_id String @db.Uuid
+  numero_unidad String
+  bus_id String? @db.Uuid
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@unique([cooperativa_id,numero_unidad])
+  @@schema("rutaec")
+}
+
 // CDCA-31 / PUB-03. FK, checks, vista y auditoría en rutaec_publicidad.sql.
 model publicidad_cupos {
   cooperativa_id String @id @db.Uuid
