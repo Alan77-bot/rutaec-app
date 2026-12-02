@@ -229,4 +229,28 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     await pool.query("UPDATE rutaec.categorias_asiento SET nombre='QA plano histórico',version=version+1 WHERE cooperativa_id=$1 AND codigo='NORMAL'",[v.cooperativa_id]);
     assert.deepEqual(await read(),before);
   });
+
+  it("CDCA-28: publica un viaje con plano versionado y conserva su copia tras editar plantilla",async()=>{
+    const {rows:[v]}=await pool.query("SELECT * FROM rutaec.viajes WHERE estado='PUBLICADO' LIMIT 1");assert.ok(v);
+    await pool.query("UPDATE rutaec.miembros_cooperativa SET cooperativa_id=$1 WHERE usuario_id=$2",[v.cooperativa_id,users[0]]);
+    const {rows:[g]}=await pool.query("SELECT grupo_id FROM rutaec.buses WHERE id=$1",[v.bus_id]);
+    const {rows:[b]}=await pool.query("INSERT INTO rutaec.buses(cooperativa_id,grupo_id,placa,numero_unidad,color,marca_chasis,marca_carroceria,pisos,capacidad) VALUES($1,$2,'QAH-2828','2829','Blanco','QA','QA',1,2) RETURNING id",[v.cooperativa_id,g.grupo_id]);
+    const asientos=[1,2].map(columna=>({numero:String(columna),piso:1,fila:1,columna,categoria:"NORMAL",preferencial:false,accesible:false,activo:true}));
+    const configuraciones=[{piso:1,filas:2,columnas:5,pasillo:3,espacios:[{fila:2,columna:4,tipo:"BANO"}]}];
+    const put=(version:number,config:unknown,seats:unknown)=>fetch(base+"/buses/"+b.id+"/plano",{method:"PUT",headers:{Cookie:"rutaec_sesion="+tokens[0],Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({version,configuraciones:config,asientos:seats})});
+    assert.equal((await put(0,configuraciones,asientos)).status,200);
+    const c=await pool.connect();let id:string;
+    try{await c.query("BEGIN");
+      const {rows:[a]}=await c.query("INSERT INTO rutaec.agenda_bus(cooperativa_id,bus_id,tipo,inicio,fin) SELECT cooperativa_id,$2,'VIAJE',inicio+interval '30 days',fin+interval '30 days' FROM rutaec.agenda_bus WHERE id=$1 RETURNING id",[v.agenda_id,b.id]);
+      const {rows:[d]}=await c.query("INSERT INTO rutaec.viajes(cooperativa_id,hoja_ruta_id,frecuencia_id,ruta_id,bus_id,agenda_id,estado,cierre_ventas) VALUES($1,$2,$3,$4,$5,$6,'BORRADOR',$7) RETURNING id",[v.cooperativa_id,v.hoja_ruta_id,v.frecuencia_id,v.ruta_id,b.id,a.id,new Date(Date.now()+86400000*29)]);id=d.id;
+      await c.query("INSERT INTO rutaec.paradas_viaje(viaje_id,orden,terminal_id,nombre_snapshot,llegada,salida) SELECT $1,orden,terminal_id,nombre_snapshot,llegada+interval '30 days',salida+interval '30 days' FROM rutaec.paradas_viaje WHERE viaje_id=$2",[id,v.id]);
+      await c.query("INSERT INTO rutaec.asientos_viaje(viaje_id,numero,piso,fila,columna,categoria,accesible,preferencial) SELECT $1,numero,piso,fila,columna,categoria,accesible,preferencial FROM rutaec.asientos_bus WHERE bus_id=$2",[id,b.id]);
+      await c.query("INSERT INTO rutaec.tarifas_viaje(viaje_id,origen_orden,destino_orden,categoria,importe,fuente_normativa,vigente_desde) SELECT $1,origen_orden,destino_orden,categoria,importe,fuente_normativa,vigente_desde FROM rutaec.tarifas_viaje WHERE viaje_id=$2",[id,v.id]);
+      await c.query("UPDATE rutaec.viajes SET estado='PUBLICADO' WHERE id=$1",[id]);await c.query("COMMIT");
+    }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+    const snapshot=async()=> (await pool.query("SELECT to_jsonb(p) AS plano,(SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM rutaec.asientos_viaje s WHERE s.viaje_id=p.viaje_id) AS asientos FROM rutaec.planos_viaje p WHERE p.viaje_id=$1",[id])).rows[0];
+    const antes=await snapshot();assert.equal(antes.plano.origen,"PLANO_BUS");assert.equal(antes.plano.version_plano_bus,1);assert.deepEqual(antes.plano.configuraciones,configuraciones);
+    assert.equal((await put(1,[{...configuraciones[0],espacios:[{fila:2,columna:5,tipo:"PUERTA"}]}],asientos.map(a=>({...a,fila:2})))).status,200);
+    assert.deepEqual(await snapshot(),antes);
+  });
 });
