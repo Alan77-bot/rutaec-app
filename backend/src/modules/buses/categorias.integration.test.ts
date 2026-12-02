@@ -241,9 +241,9 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     assert.equal((await put(0,configuraciones,asientos)).status,200);
     const c=await pool.connect();let id:string;
     try{await c.query("BEGIN");
-      const {rows:[a]}=await c.query("INSERT INTO rutaec.agenda_bus(cooperativa_id,bus_id,tipo,inicio,fin) SELECT cooperativa_id,$2,'VIAJE',inicio+interval '30 days',fin+interval '30 days' FROM rutaec.agenda_bus WHERE id=$1 RETURNING id",[v.agenda_id,b.id]);
-      const {rows:[d]}=await c.query("INSERT INTO rutaec.viajes(cooperativa_id,hoja_ruta_id,frecuencia_id,ruta_id,bus_id,agenda_id,estado,cierre_ventas) VALUES($1,$2,$3,$4,$5,$6,'BORRADOR',$7) RETURNING id",[v.cooperativa_id,v.hoja_ruta_id,v.frecuencia_id,v.ruta_id,b.id,a.id,new Date(Date.now()+86400000*29)]);id=d.id;
-      await c.query("INSERT INTO rutaec.paradas_viaje(viaje_id,orden,terminal_id,nombre_snapshot,llegada,salida) SELECT $1,orden,terminal_id,nombre_snapshot,llegada+interval '30 days',salida+interval '30 days' FROM rutaec.paradas_viaje WHERE viaje_id=$2",[id,v.id]);
+      const {rows:[a]}=await c.query("INSERT INTO rutaec.agenda_bus(cooperativa_id,bus_id,tipo,inicio,fin) SELECT cooperativa_id,$2,'VIAJE',inicio,fin FROM rutaec.agenda_bus WHERE id=$1 RETURNING id",[v.agenda_id,b.id]);
+      const {rows:[d]}=await c.query("INSERT INTO rutaec.viajes(cooperativa_id,hoja_ruta_id,frecuencia_id,ruta_id,bus_id,agenda_id,estado,cierre_ventas) VALUES($1,$2,$3,$4,$5,$6,'BORRADOR',$7) RETURNING id",[v.cooperativa_id,v.hoja_ruta_id,v.frecuencia_id,v.ruta_id,b.id,a.id,v.cierre_ventas]);id=d.id;
+      await c.query("INSERT INTO rutaec.paradas_viaje(viaje_id,orden,terminal_id,nombre_snapshot,llegada,salida) SELECT $1,orden,terminal_id,nombre_snapshot,llegada,salida FROM rutaec.paradas_viaje WHERE viaje_id=$2",[id,v.id]);
       await c.query("INSERT INTO rutaec.asientos_viaje(viaje_id,numero,piso,fila,columna,categoria,accesible,preferencial) SELECT $1,numero,piso,fila,columna,categoria,accesible,preferencial FROM rutaec.asientos_bus WHERE bus_id=$2",[id,b.id]);
       await c.query("INSERT INTO rutaec.tarifas_viaje(viaje_id,origen_orden,destino_orden,categoria,importe,fuente_normativa,vigente_desde) SELECT $1,origen_orden,destino_orden,categoria,importe,fuente_normativa,vigente_desde FROM rutaec.tarifas_viaje WHERE viaje_id=$2",[id,v.id]);
       await c.query("UPDATE rutaec.viajes SET estado='PUBLICADO' WHERE id=$1",[id]);await c.query("COMMIT");

@@ -5,6 +5,7 @@ const url=new URL(process.env.DATABASE_URL);
 if(url.hostname!=='localhost'||!url.pathname.endsWith('_cdca28_pruebas')) throw Error('Base no aislada');
 const pool=new pg.Pool({connectionString:url.toString()});
 try {
+ await pool.query("INSERT INTO rutaec.roles(codigo,nombre) VALUES('GERENTE','Gerente'),('ADMINISTRADOR','Administrador'),('OFICINISTA','Oficinista') ON CONFLICT DO NOTHING");
  const coops=(await pool.query("SELECT id FROM rutaec.cooperativas WHERE ruc IN ('9990000000001','9990000000002') ORDER BY ruc")).rows;
  const sessions=[];
  for(const [i,rol] of ['GERENTE','GERENTE','OFICINISTA','ADMINISTRADOR'].entries()){
