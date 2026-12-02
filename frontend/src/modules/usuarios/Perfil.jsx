@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import { perfilService } from './services/perfil.service'
+import AyudaEntrega from './AyudaEntrega'
 
 const CLAVES_VACIAS = { claveActual: '', nuevaClave: '', confirmarClave: '' }
 
@@ -122,6 +123,7 @@ export default function Perfil() {
         </form>
         {pendiente && <form className="auth-campos" onSubmit={confirmarCorreo}>
           <p>Código enviado a {pendiente.correo}. Vence a las {new Date(pendiente.venceEn).toLocaleTimeString('es-EC')}. Al confirmar se cerrarán tus sesiones.</p>
+          <AyudaEntrega />
           <label>Código de seis dígitos<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={codigo} disabled={ocupado} onChange={e => setCodigo(e.target.value)} /></label>
           <button className="btn btn-oscuro" disabled={ocupado}>Confirmar nuevo correo</button>
         </form>}

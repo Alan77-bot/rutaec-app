@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 export const DURACION_SESION_MS = 8 * 60 * 60 * 1000;
 
@@ -122,7 +123,7 @@ export async function autenticar(correo: unknown, clave: unknown) {
     typeof correo !== "string" ||
     typeof clave !== "string" ||
     correo.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim()) ||
+    !esCorreoValido(correo.trim()) ||
     clave.length === 0 ||
     Buffer.byteLength(clave, "utf8") > 72
   ) {

@@ -3,6 +3,7 @@ export const apartadosAdmin = [
   { id:'coops', icono:'▦', titulo:'Cooperativas' },
   { id:'users', icono:'◎', titulo:'Usuarios y gerentes' },
   { id:'politicas', icono:'%', titulo:'Descuentos' },
+  { id:'opiniones', icono:'☆', titulo:'Opiniones de viajes' },
   { id:'config', icono:'◈', titulo:'Identidad de la plataforma' },
 ]
 export const apartadosGerente = [
@@ -13,9 +14,9 @@ export const apartadosGerente = [
   { id:'grupos', icono:'▦', titulo:'Grupos de buses' },
   { id:'categorias', icono:'▦', titulo:'Categorías de asiento' },
   { id:'buses', icono:'▣', titulo:'Flota de buses' },
-  { id:'asientos', icono:'▥', titulo:'Distribución de asientos' },
   { id:'oficinistas', icono:'◎', titulo:'Equipo de oficinistas' },
   { id:'choferes', icono:'◉', titulo:'Equipo de choferes' },
   { id:'cuentas', icono:'$', titulo:'Cuentas bancarias' },
+  { id:'opiniones', icono:'☆', titulo:'Opiniones de viajes' },
   { id:'personalizacion', icono:'◈', titulo:'Personalización' },
 ]

@@ -2,7 +2,9 @@ import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
 import { enviarCodigoVerificacion } from "./correo.service.js";
+import { esRechazoDelDestinatario } from "./correo.envio.js";
 import { ErrorAutenticacion } from "./usuarios.service.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 const DURACION_CODIGO_MS = 10 * 60 * 1000;
 
@@ -45,7 +47,7 @@ export async function registrarUsuario(entrada: unknown) {
   const telefono = leerTexto(datos, "telefono", 10);
   const clave = datos.clave;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+  if (!esCorreoValido(correo)) {
     throw new ErrorAutenticacion(400, "El correo no tiene un formato válido.");
   }
 
@@ -167,7 +169,7 @@ export async function registrarUsuario(entrada: unknown) {
 
   try {
     await enviarCodigoVerificacion(correo, codigo, venceEn);
-  } catch {
+  } catch (fallo) {
     await prisma.tokens_acceso.updateMany({
       where: {
         id: registro.verificacionId,
@@ -180,10 +182,16 @@ export async function registrarUsuario(entrada: unknown) {
       },
     });
 
-    throw new ErrorAutenticacion(
-      503,
-      "La cuenta quedó pendiente de verificación, pero no pudimos enviar el correo. Solicita un nuevo código cuando el servicio esté disponible."
-    );
+    // No se culpa al proveedor: solo se distingue si el servidor de destino rechazó la dirección.
+    throw esRechazoDelDestinatario(fallo)
+      ? new ErrorAutenticacion(
+          422,
+          "La cuenta quedó pendiente de verificación, pero el servidor de tu correo no aceptó el mensaje. Revisa que la dirección esté bien escrita y solicita un nuevo código."
+        )
+      : new ErrorAutenticacion(
+          503,
+          "La cuenta quedó pendiente de verificación, pero no pudimos enviar el correo. Solicita un nuevo código cuando el servicio esté disponible."
+        );
   }
 
   return {

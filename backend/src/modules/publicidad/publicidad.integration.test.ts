@@ -74,7 +74,9 @@ describe("CDCA-31: contrato de publicidad y permisos reales", {
     process.env.FRONTEND_URL = origen;
     const router = (await import("./publicidad.routes.js")).default;
     const app = express();
-    app.use(express.json(), router);
+    app.use(express.json());
+    app.use("/api", (await import("../../routes/index.js")).default);
+    app.use(router);
     server = await new Promise<Server>((resolve) => {
       const s = app.listen(0, "127.0.0.1", () => resolve(s));
     });
@@ -171,6 +173,34 @@ describe("CDCA-31: contrato de publicidad y permisos reales", {
     await pool.query("DELETE FROM rutaec.publicidad_selecciones WHERE cooperativa_id=$1 AND frecuencia_id=$2", [coops[0], frecuencias[1]]);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM rutaec.v_publicidad_frecuencias WHERE cooperativa_id=$1", [coops[0]])).rows[0].n, 0);
     await permiso(1, { version: 1 });
+  });
+  it("sirve destacadas sin sesión desde el router real y mantiene privada la gestión", async () => {
+    const leer = async () => {
+      const r = await fetch(base + "/api/publicidad/frecuencias-destacadas");
+      assert.equal(r.status, 200);
+      return (await r.json()).datos as { frecuenciaId: string; etiqueta: string }[];
+    };
+    assert.deepEqual(await leer(), []);
+    assert.equal((await fetch(base + "/api/publicidad/cooperativas/" + coops[0] + "/cupo")).status, 401);
+    await permiso(3);
+    for (const id of frecuencias.slice(0, 3)) await seleccionar(id);
+    await pool.query("INSERT INTO rutaec.publicidad_cupos(cooperativa_id,modalidad,cupo,habilitada,desde,hasta,actualizado_por) VALUES($1,'TODAS',0,true,$2,$2,$3)", [coops[1], hoy, personas[0]]);
+    try {
+      const datos = await leer();
+      assert.deepEqual(new Set(datos.map(x => x.frecuenciaId)), new Set(frecuencias.slice(0, 4)));
+      assert.equal(datos.length, 4);
+      assert.ok(datos.every(x => x.etiqueta === "Publicidad"));
+      await pool.query("UPDATE rutaec.frecuencias SET activa=false WHERE id=$1", [frecuencias[0]]);
+      assert.equal((await leer()).length, 3);
+      await pool.query("UPDATE rutaec.cooperativas SET activa=false WHERE id=$1", [coops[0]]);
+      assert.deepEqual((await leer()).map(x => x.frecuenciaId), [frecuencias[3]]);
+      await pool.query("UPDATE rutaec.rutas SET activa=false WHERE id=$1", [rutas[1]]);
+      assert.deepEqual(await leer(), []);
+    } finally {
+      await pool.query("UPDATE rutaec.frecuencias SET activa=true WHERE id=ANY($1::uuid[])", [frecuencias]);
+      await pool.query("UPDATE rutaec.cooperativas SET activa=true WHERE id=ANY($1::uuid[])", [coops]);
+      await pool.query("UPDATE rutaec.rutas SET activa=true WHERE id=ANY($1::uuid[])", [rutas]);
+    }
   });
   it("vigencia es inclusiva en Ecuador y deshabilitar conserva selección e historial", async () => {
     await permiso();
