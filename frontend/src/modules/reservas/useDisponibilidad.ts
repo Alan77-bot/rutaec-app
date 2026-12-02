@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { adaptarViaje, type ViajeResultado } from "./services/reservas.adaptador";
+import {
+  adaptarViaje,
+  type ViajeResultado,
+} from "./services/reservas.adaptador";
 import {
   ErrorReservas,
   reservasService,
   type AsientoApi,
+  type PlanoViajeApi,
   type DisponibilidadApi,
   type ParadaViajeApi,
   type ParametrosDisponibilidad,
@@ -20,6 +24,7 @@ export interface DisponibilidadViaje {
   recorrido: ParadaViajeApi[];
   resumen: ResumenAsientosApi;
   asientos: AsientoApi[];
+  plano: PlanoViajeApi | null;
 }
 
 interface ResultadoDisponibilidad {
@@ -49,19 +54,27 @@ function resumirAsientos(asientos: AsientoApi[]): ResumenAsientosApi {
 
 // La pantalla no debe romperse si la API trae menos datos (por ejemplo, un
 // backend que todavia no se actualizo): recorrido y resumen tienen respaldo.
-function datosDe(respuesta: DisponibilidadApi, origen: string, destino: string): DisponibilidadViaje {
+function datosDe(
+  respuesta: DisponibilidadApi,
+  origen: string,
+  destino: string,
+): DisponibilidadViaje {
   return {
     viaje: adaptarViaje(respuesta.viaje, { origen, destino }),
     recorrido: respuesta.recorrido ?? [],
     resumen: respuesta.resumen ?? resumirAsientos(respuesta.asientos),
     asientos: respuesta.asientos,
+    plano: respuesta.plano ?? null,
   };
 }
 
 function errorDe(error: unknown): ErrorReservas {
   return error instanceof ErrorReservas
     ? error
-    : new ErrorReservas("Ocurrió un error inesperado al cargar los asientos.", 0);
+    : new ErrorReservas(
+        "Ocurrió un error inesperado al cargar los asientos.",
+        0,
+      );
 }
 
 /**
@@ -77,10 +90,12 @@ function errorDe(error: unknown): ErrorReservas {
  */
 export function useDisponibilidad(
   { viajeId, origen, destino }: ParametrosDisponibilidad,
-  { alActualizar }: OpcionesDisponibilidad = {}
+  { alActualizar }: OpcionesDisponibilidad = {},
 ) {
   const [intento, setIntento] = useState(0);
-  const [resultado, setResultado] = useState<ResultadoDisponibilidad | null>(null);
+  const [resultado, setResultado] = useState<ResultadoDisponibilidad | null>(
+    null,
+  );
 
   // Siempre se llama la version mas reciente de alActualizar, sin reiniciar el
   // temporizador cada vez que la pantalla cambia.
@@ -119,18 +134,20 @@ export function useDisponibilidad(
     async (signal?: AbortSignal): Promise<DisponibilidadViaje> => {
       const respuesta = await reservasService.obtenerDisponibilidad(
         { viajeId, origen, destino },
-        signal
+        signal,
       );
       const datos = datosDe(respuesta, origen, destino);
 
       setResultado((anterior) =>
-        anterior && anterior.clave === clave ? { clave, datos, error: null } : anterior
+        anterior && anterior.clave === clave
+          ? { clave, datos, error: null }
+          : anterior,
       );
       alActualizarRef.current?.(datos);
 
       return datos;
     },
-    [clave, viajeId, origen, destino]
+    [clave, viajeId, origen, destino],
   );
 
   useEffect(() => {

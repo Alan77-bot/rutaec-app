@@ -45,7 +45,12 @@ export type ViajeEncontrado = {
     marca_chasis: string;
     marca_carroceria: string;
   };
-  tarifas: { categoria: string; importe: number; moneda: string }[];
+  tarifas: {
+    categoria: string;
+    categoria_nombre?: string;
+    importe: number;
+    moneda: string;
+  }[];
   paradas: ParadaRecorrido[];
 };
 
@@ -100,6 +105,7 @@ const COLUMNAS_VIAJE = Prisma.sql`
     SELECT jsonb_agg(
       jsonb_build_object(
         'categoria', t.categoria,
+        'categoria_nombre', COALESCE((SELECT s.categoria_nombre FROM rutaec.asientos_viaje s WHERE s.viaje_id=t.viaje_id AND s.categoria=t.categoria LIMIT 1), t.categoria),
         'importe', t.importe,
         'moneda', t.moneda
       ) ORDER BY t.categoria
@@ -155,7 +161,7 @@ const UNIONES_VIAJE = Prisma.sql`
  */
 export async function buscarViajes(
   { origen, destino, fecha, cooperativa }: BusquedaViajes,
-  bd: ClienteBd = prisma
+  bd: ClienteBd = prisma,
 ): Promise<ViajeEncontrado[]> {
   return bd.$queryRaw<ViajeEncontrado[]>`
     SELECT ${COLUMNAS_VIAJE}
@@ -178,7 +184,7 @@ export async function buscarViajePorId(
   viajeId: string,
   origen: string,
   destino: string,
-  bd: ClienteBd = prisma
+  bd: ClienteBd = prisma,
 ): Promise<ViajeEncontrado | null> {
   const filas = await bd.$queryRaw<ViajeEncontrado[]>`
     SELECT ${COLUMNAS_VIAJE}
@@ -204,7 +210,9 @@ export type CiudadDisponible = {
  * Sirve para llenar los selectores de origen y destino sin ofrecer ciudades
  * sin servicio.
  */
-export async function listarCiudadesDisponibles(cooperativa?: string): Promise<CiudadDisponible[]> {
+export async function listarCiudadesDisponibles(
+  cooperativa?: string,
+): Promise<CiudadDisponible[]> {
   return prisma.$queryRaw<CiudadDisponible[]>`
     SELECT DISTINCT ci.nombre AS nombre, ci.provincia AS provincia
     FROM rutaec.viajes v
@@ -219,11 +227,27 @@ export async function listarCiudadesDisponibles(cooperativa?: string): Promise<C
   `;
 }
 
-export async function consultarPortada(origen:string,fecha:string,cooperativa?:string){
-  const filtro = cooperativa ? Prisma.sql`AND c.id = ${cooperativa}::uuid` : Prisma.empty;
-  const [ciudades,cooperativas,resumen,destinos]=await Promise.all([
+export async function consultarPortada(
+  origen: string,
+  fecha: string,
+  cooperativa?: string,
+) {
+  const filtro = cooperativa
+    ? Prisma.sql`AND c.id = ${cooperativa}::uuid`
+    : Prisma.empty;
+  const [ciudades, cooperativas, resumen, destinos] = await Promise.all([
     listarCiudadesDisponibles(cooperativa),
-    prisma.$queryRaw<{id:string;nombre:string;color:string;logo:string|null;fotografia:string|null;correo:string;telefono:string}[]>`
+    prisma.$queryRaw<
+      {
+        id: string;
+        nombre: string;
+        color: string;
+        logo: string | null;
+        fotografia: string | null;
+        correo: string;
+        telefono: string;
+      }[]
+    >`
       SELECT DISTINCT c.id,c.nombre_comercial AS nombre,c.color_primario AS color,
         CASE WHEN c.logo_archivo_id IS NOT NULL THEN '/api/cooperativas/' || c.id::text || '/personalizacion/imagenes/' || c.logo_archivo_id::text END AS logo,
         CASE WHEN c.redes_sociales->>'portada_archivo_id' IS NOT NULL THEN '/api/cooperativas/' || c.id::text || '/personalizacion/imagenes/' || (c.redes_sociales->>'portada_archivo_id') END AS fotografia,
@@ -231,18 +255,23 @@ export async function consultarPortada(origen:string,fecha:string,cooperativa?:s
       FROM rutaec.viajes v JOIN rutaec.cooperativas c ON c.id=v.cooperativa_id
       JOIN rutaec.frecuencias fr ON fr.id=v.frecuencia_id WHERE ${VIAJE_VENDIBLE} ${filtro}
       ORDER BY nombre`,
-    prisma.$queryRaw<{frecuencias:number}[]>`
+    prisma.$queryRaw<{ frecuencias: number }[]>`
       SELECT count(DISTINCT v.frecuencia_id)::int AS frecuencias
       FROM rutaec.viajes v JOIN rutaec.cooperativas c ON c.id=v.cooperativa_id
       JOIN rutaec.frecuencias fr ON fr.id=v.frecuencia_id WHERE ${VIAJE_VENDIBLE} ${filtro}`,
-    prisma.$queryRaw<{ciudad:string;precio:string;moneda:string}[]>`
+    prisma.$queryRaw<{ ciudad: string; precio: string; moneda: string }[]>`
       SELECT cd.nombre AS ciudad,min(t.importe)::text AS precio,t.moneda
       ${UNIONES_VIAJE}
       JOIN rutaec.tarifas_viaje t ON t.viaje_id=v.id AND t.origen_orden=po.orden AND t.destino_orden=pd.orden
       WHERE ${VIAJE_VENDIBLE} ${filtro} AND lower(co.nombre)=lower(${origen})
         AND (po.salida AT TIME ZONE ${ZONA_HORARIA})::date=${fecha}::date
         AND t.vigente_desde<=${fecha}::date AND (t.vigente_hasta IS NULL OR t.vigente_hasta>=${fecha}::date)
-      GROUP BY cd.nombre,t.moneda ORDER BY cd.nombre LIMIT 30`
+      GROUP BY cd.nombre,t.moneda ORDER BY cd.nombre LIMIT 30`,
   ]);
-  return {ciudades,cooperativas,frecuencias:resumen[0]?.frecuencias??0,destinos};
+  return {
+    ciudades,
+    cooperativas,
+    frecuencias: resumen[0]?.frecuencias ?? 0,
+    destinos,
+  };
 }
