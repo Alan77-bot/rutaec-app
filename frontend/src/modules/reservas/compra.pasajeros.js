@@ -39,14 +39,17 @@ export function conservarDatosReserva(pasajeros, previos, crearNuevo) {
     const nuevo = crearNuevo(p, i)
     const previo = porAsiento.get(p.asientoId)
     if (!previo) return nuevo
-    const mismoDocumento = previo.tipoDocumento === nuevo.tipoDocumento
+    const mismoDocumento = previo.documento === nuevo.documento &&
+      previo.tipoDocumento === nuevo.tipoDocumento && previo.paisDocumento === nuevo.paisDocumento
+    // Cambiar de pasajero invalida los datos personales y descuentos del anterior.
+    if (!mismoDocumento) return nuevo
     return {
       ...nuevo,
       fechaNacimiento: previo.fechaNacimiento,
       validacionId: previo.validacionId,
       politicaId: previo.politicaId,
       documentoVerificado: previo.documentoVerificado,
-      paisDocumento: mismoDocumento ? previo.paisDocumento : nuevo.paisDocumento,
+      paisDocumento: nuevo.paisDocumento,
     }
   })
 }

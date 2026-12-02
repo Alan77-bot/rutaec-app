@@ -36,3 +36,14 @@ test('la confirmación conserva la fecha de nacimiento pero toma los nombres cor
   assert.equal(dato.validacionId, 'v1');
   assert.equal(conservarDatosReserva([{ asientoId: 'a9', nombre: 'Nuevo' }], previos, crear)[0].fechaNacimiento, '');
 });
+
+test('cambiar de documento en el mismo asiento elimina los descuentos y verificación anteriores', () => {
+  const crear = p => ({ asientoId: p.asientoId, documento: p.documento, tipoDocumento: 'CEDULA', paisDocumento: 'EC', fechaNacimiento: '', validacionId: '', politicaId: '', documentoVerificado: false });
+  const previos = [{ ...crear({ asientoId: 'a1', documento: '1111111111' }), fechaNacimiento: '1950-01-01', validacionId: 'validacion-anterior', politicaId: 'politica-anterior', documentoVerificado: true }];
+  const [dato] = conservarDatosReserva([{ asientoId: 'a1', documento: '2222222222' }], previos, crear);
+  assert.equal(dato.documento, '2222222222');
+  assert.equal(dato.fechaNacimiento, '');
+  assert.equal(dato.validacionId, '');
+  assert.equal(dato.politicaId, '');
+  assert.equal(dato.documentoVerificado, false);
+});
