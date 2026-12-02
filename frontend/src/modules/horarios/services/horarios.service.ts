@@ -91,8 +91,8 @@ export interface ProgramacionEntrada {
   desde: string;
   hasta: string;
   minutos_cierre: number;
-  fuente_normativa: string;
-  tarifas: TarifaTramoEntrada[];
+  fuente_normativa?: string;
+  tarifas?: TarifaTramoEntrada[];
 }
 
 export interface ResultadoProgramacion {
