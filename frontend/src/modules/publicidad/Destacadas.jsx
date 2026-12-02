@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import Icon from '../../components/Icon'
 import CoopLogo from '../../components/CoopLogo'
 import { fechaCorta, hoy } from '../../data/fechas'
-import { enlaceBusqueda, fechaParaBuscar, resumenDias } from './destacadas.reglas'
+import { colorCooperativa, enlaceBusqueda, fechaParaBuscar, resumenDias } from './destacadas.reglas'
 import { obtenerDestacadas } from './destacadas.service'
 import './Destacadas.css'
 
 // Frecuencias patrocinadas de la portada (PUB-02). Es publicidad habilitada por administración,
 // no un ranking: se muestra aparte de los resultados y nunca bloquea el buscador.
-export default function Destacadas({ fecha, pasajeros }) {
+export default function Destacadas({ fecha, pasajeros, cooperativas }) {
   const [estado, setEstado] = useState('cargando')
   const [lista, setLista] = useState([])
   const [version, setVersion] = useState(0)
@@ -60,14 +60,14 @@ export default function Destacadas({ fecha, pasajeros }) {
             {lista.map((d, i) => {
               const viaje = fechaParaBuscar(fecha, d.dias, hoy())
               return (
-                <li key={d.frecuenciaId} className="destacada" style={{ '--c': d.cooperativa.color, '--i': i }}>
+                <li key={d.frecuenciaId} className="destacada" style={{ '--c': colorCooperativa(d.cooperativa.id, cooperativas), '--i': i }}>
                   <div className="destacada-cab">
-                    <CoopLogo coop={d.cooperativa} size={42} />
+                    <CoopLogo coop={{ ...d.cooperativa, color: colorCooperativa(d.cooperativa.id, cooperativas) }} size={42} />
                     <div className="destacada-coop">
                       <b>{d.cooperativa.nombre}</b>
                       {d.codigo && <small>Frecuencia {d.codigo}</small>}
                     </div>
-                    <span className="chip-patrocinado">Patrocinado</span>
+                    <span className="chip-patrocinado">{d.etiqueta}</span>
                   </div>
                   <p className="destacada-ruta">
                     <span>{d.origen}</span>

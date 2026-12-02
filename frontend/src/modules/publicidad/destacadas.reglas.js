@@ -1,5 +1,5 @@
 // Reglas de las frecuencias destacadas de la portada (PUB-02). No dependen de React para poder probarlas.
-// El contrato de la respuesta está en docs/api/publicidad-destacadas.md.
+// Contrato del servicio de PUB-04 (Integrante 4): docs/api/publicidad.md, GET /api/publicidad/frecuencias-destacadas.
 
 import { addDays, parse } from '../../data/fechas.js'
 
@@ -14,11 +14,12 @@ export function diaIso(fecha) {
 }
 
 /**
- * Limpia la respuesta del servicio: descarta elementos incompletos, deja una tarjeta por frecuencia
- * y conserva el orden que entrega el servidor (no se reordena por popularidad ni por pago).
+ * Limpia la respuesta del servicio ({ datos: [...], generadoEn }): descarta elementos incompletos,
+ * deja una tarjeta por frecuencia y conserva el orden que entrega el servidor (cooperativa y hora;
+ * no se reordena por popularidad ni por pago).
  */
-export function normalizarDestacadas(data) {
-  const lista = Array.isArray(data?.destacadas) ? data.destacadas : []
+export function normalizarDestacadas(cuerpo) {
+  const lista = Array.isArray(cuerpo?.datos) ? cuerpo.datos : []
   const vistas = new Set()
   const salida = []
   for (const d of lista) {
@@ -28,7 +29,7 @@ export function normalizarDestacadas(data) {
     const nombre = texto(d?.cooperativa?.nombre)
     if (!frecuenciaId || !origen || !destino || !nombre || origen === destino || vistas.has(frecuenciaId)) continue
     vistas.add(frecuenciaId)
-    const dias = [...new Set(Array.isArray(d.dias) ? d.dias : [])]
+    const dias = [...new Set(Array.isArray(d.diasOperacion) ? d.diasOperacion : [])]
       .filter(x => Number.isInteger(x) && x >= 1 && x <= 7)
       .sort((a, b) => a - b)
     salida.push({
@@ -38,15 +39,26 @@ export function normalizarDestacadas(data) {
       dias,
       origen,
       destino,
+      etiqueta: texto(d.etiqueta) || 'Publicidad',
       cooperativa: {
         id: texto(d.cooperativa.id),
         nombre,
-        color: /^#[0-9a-f]{6}$/i.test(texto(d.cooperativa.color)) ? d.cooperativa.color : '#1b3f68',
         logo: texto(d.cooperativa.logo) || null,
       },
     })
   }
   return salida
+}
+
+const COLOR_BASE = '#1b3f68'
+
+/**
+ * El servicio de PUB-04 no envía el color de la cooperativa; se toma de las cooperativas que ya
+ * carga la portada. Si no está o no es válido, se usa el color base.
+ */
+export function colorCooperativa(id, cooperativas) {
+  const color = (cooperativas ?? []).find(c => c?.id === id)?.color
+  return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color : COLOR_BASE
 }
 
 /** "Todos los días", "Lun a Vie", "Sáb y Dom" o la lista de días. */

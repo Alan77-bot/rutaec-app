@@ -177,7 +177,7 @@ export default function Home() {
         </div>
       </section>
 
-      <Destacadas fecha={fecha} pasajeros={n} />
+      <Destacadas fecha={fecha} pasajeros={n} cooperativas={cooperativas} />
 
       <section className="seccion crema">
         <div className="contenedor">

@@ -1,17 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diaIso, enlaceBusqueda, fechaParaBuscar, normalizarDestacadas, resumenDias } from '../src/modules/publicidad/destacadas.reglas.js';
+import { colorCooperativa, diaIso, enlaceBusqueda, fechaParaBuscar, normalizarDestacadas, resumenDias } from '../src/modules/publicidad/destacadas.reglas.js';
 
-// Mismo ejemplo que docs/api/publicidad-destacadas.md (datos ficticios).
-const coop = { id: 'c1', nombre: 'Cooperativa Andina', color: '#1b3f68', logo: null };
+// Misma forma que la respuesta de PUB-04 (docs/api/publicidad.md), con datos ficticios.
+const coop = { id: 'c1', nombre: 'Cooperativa Andina', logo: null };
 const ejemplo = {
-  destacadas: [
-    { frecuenciaId: 'f1', codigo: 'FR-07', horaSalida: '07:30', dias: [5, 1, 2, 3, 4, 4], origen: 'Quito', destino: 'Riobamba', cooperativa: coop },
-    { frecuenciaId: 'f1', codigo: 'FR-07', horaSalida: '07:30', dias: [1], origen: 'Quito', destino: 'Riobamba', cooperativa: coop },
+  datos: [
+    { frecuenciaId: 'f1', codigo: 'FR-07', horaSalida: '07:30', diasOperacion: [5, 1, 2, 3, 4, 4], origen: 'Quito', destino: 'Riobamba', ruta: 'Quito - Riobamba', etiqueta: 'Publicidad', cooperativa: coop },
+    { frecuenciaId: 'f1', codigo: 'FR-07', horaSalida: '07:30', diasOperacion: [1], origen: 'Quito', destino: 'Riobamba', etiqueta: 'Publicidad', cooperativa: coop },
     { frecuenciaId: 'f2', origen: 'Quito', destino: 'Quito', cooperativa: coop },
     { frecuenciaId: 'f3', origen: 'Ambato', destino: 'Loja', cooperativa: { nombre: '' } },
-    { frecuenciaId: 'f4', codigo: 'X', horaSalida: '25:99', dias: [0, 8, 6], origen: 'Ambato', destino: 'Quito', cooperativa: { id: 'c2', nombre: 'Trans Sierra', color: 'rojo' } },
+    { frecuenciaId: 'f4', codigo: 'X', horaSalida: '25:99', diasOperacion: [0, 8, 6], origen: 'Ambato', destino: 'Quito', cooperativa: { id: 'c2', nombre: 'Trans Sierra' } },
   ],
+  generadoEn: '2026-12-01T15:00:00.000Z',
 };
 
 test('deja una tarjeta por frecuencia y descarta datos incompletos', () => {
@@ -20,17 +21,27 @@ test('deja una tarjeta por frecuencia y descarta datos incompletos', () => {
   assert.deepEqual(lista[0].dias, [1, 2, 3, 4, 5]);
   assert.equal(lista[1].horaSalida, '', 'una hora inválida no se muestra');
   assert.deepEqual(lista[1].dias, [6]);
-  assert.equal(lista[1].cooperativa.color, '#1b3f68', 'un color inválido usa el color base');
+  assert.equal(lista[0].etiqueta, 'Publicidad');
+  assert.equal(lista[1].etiqueta, 'Publicidad', 'sin etiqueta se usa Publicidad');
+});
+
+test('el color sale de las cooperativas de la portada', () => {
+  const cooperativas = [{ id: 'c1', color: '#7A1F2B' }, { id: 'c2', color: 'rojo' }];
+  assert.equal(colorCooperativa('c1', cooperativas), '#7A1F2B');
+  assert.equal(colorCooperativa('c2', cooperativas), '#1b3f68', 'un color inválido usa el color base');
+  assert.equal(colorCooperativa('c9', cooperativas), '#1b3f68');
+  assert.equal(colorCooperativa('c1', undefined), '#1b3f68');
 });
 
 test('una respuesta vacía o rota no rompe la portada', () => {
   assert.deepEqual(normalizarDestacadas(undefined), []);
-  assert.deepEqual(normalizarDestacadas({ destacadas: 'x' }), []);
-  assert.deepEqual(normalizarDestacadas({ destacadas: [] }), []);
+  assert.deepEqual(normalizarDestacadas({ datos: 'x' }), []);
+  assert.deepEqual(normalizarDestacadas({ datos: [], generadoEn: '2026-12-01T15:00:00.000Z' }), []);
+  assert.deepEqual(normalizarDestacadas({ error: 'No se pudo cargar la publicidad.' }), []);
 });
 
 test('conserva el orden que entrega el servidor', () => {
-  const lista = normalizarDestacadas({ destacadas: [
+  const lista = normalizarDestacadas({ datos: [
     { frecuenciaId: 'b', origen: 'A', destino: 'B', cooperativa: { nombre: 'Zeta' } },
     { frecuenciaId: 'a', origen: 'A', destino: 'B', cooperativa: { nombre: 'Alfa' } },
   ] });
