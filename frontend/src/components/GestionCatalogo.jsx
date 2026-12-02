@@ -22,7 +22,7 @@ async function pedir(ruta, opciones = {}) {
   if (!r.ok) throw new Error(b.error || 'No se pudo completar la operación.')
   return b
 }
-export default function GestionCatalogo({ recurso }) {
+export default function GestionCatalogo({ recurso, accionesExtra }) {
   const { sesion } = useApp()
   const esquema = esquemas[recurso]
   const [lista, setLista] = useState([]), [cooperativas, setCooperativas] = useState([])
@@ -61,7 +61,7 @@ export default function GestionCatalogo({ recurso }) {
     <div className="tabla-wrap" style={{ marginTop: 20, overflowX: 'auto' }}><table><thead><tr>
       {esquema.campos.map(([campo,titulo]) => <th key={campo}>{titulo.replace(' (opcional)','')}</th>)}<th>Acciones</th>
     </tr></thead><tbody>
-      {cargando ? <tr><td colSpan={esquema.campos.length + 1}>Cargando…</td></tr> : !lista.length ? <tr><td colSpan={esquema.campos.length + 1}>No hay registros.</td></tr> : lista.map(fila => <tr key={fila.id}>{esquema.campos.map(([campo,,tipo]) => <td key={campo}>{tipo === 'checkbox' ? (fila[campo] ? 'Sí' : 'No') : tipo === 'ciudad' ? (fila.ciudades?.nombre || '—') : tipo === 'date' ? (fila[campo]?.slice(0,10) || 'Sin límite') : String(fila[campo] ?? '—')}</td>)}<td><button className="btn btn-claro" onClick={() => abrir(fila)}>Editar</button></td></tr>)}
+      {cargando ? <tr><td colSpan={esquema.campos.length + 1}>Cargando…</td></tr> : !lista.length ? <tr><td colSpan={esquema.campos.length + 1}>No hay registros.</td></tr> : lista.map(fila => <tr key={fila.id}>{esquema.campos.map(([campo,,tipo]) => <td key={campo}>{tipo === 'checkbox' ? (fila[campo] ? 'Sí' : 'No') : tipo === 'ciudad' ? (fila.ciudades?.nombre || '—') : tipo === 'date' ? (fila[campo]?.slice(0,10) || 'Sin límite') : String(fila[campo] ?? '—')}</td>)}<td><div className="acciones"><button className="btn btn-claro" onClick={() => abrir(fila)}>Editar</button>{accionesExtra?.(fila)}</div></td></tr>)}
     </tbody></table></div>
     {edicion && <Dialogo overlayProps={{ onMouseDown: e => { if (e.target === e.currentTarget) cerrar() } }} panelProps={{ 'aria-labelledby': 'titulo-catalogo' }}>
       <header className="modal-header"><h2 id="titulo-catalogo">{edicion.id ? 'Editar' : 'Registrar'} {esquema.singular}</h2><button aria-label="Cerrar" disabled={guardando} onClick={cerrar}>×</button></header>

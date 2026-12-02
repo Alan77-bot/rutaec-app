@@ -20,16 +20,25 @@ export interface BusProgramable {
   estado: string;
   asientos_activos: number;
   asientos_vip: number;
+  grupo_id: string;
+  grupo: string;
+  grupo_activo: boolean;
+  frecuencia_ids: string[];
 }
 
 // Buses con los datos que se necesitan para asignarlos a un viaje. Un bus solo
 // se puede publicar si tiene exactamente "capacidad" asientos activos.
 export async function listarBuses(cooperativaId?: string): Promise<BusProgramable[]> {
+  const hoy = fechaUtc(hoyEn('America/Guayaquil'));
   const buses = await prisma.buses.findMany({
     where: cooperativaId ? { cooperativa_id: cooperativaId } : undefined,
     orderBy: [{ numero_unidad: "asc" }],
     include: {
       asientos_bus: { where: { activo: true }, select: { categoria: true } },
+      grupos_buses: { include: { grupos_frecuencias: {
+        where: { frecuencias: { activa: true, rutas: { activa: true }, resoluciones: { vigente_desde: { lte: hoy }, OR: [{ vigente_hasta: null }, { vigente_hasta: { gte: hoy } }] } } },
+        select: { frecuencia_id: true },
+      } } },
     },
   });
 
@@ -43,6 +52,10 @@ export async function listarBuses(cooperativaId?: string): Promise<BusProgramabl
     estado: b.estado,
     asientos_activos: b.asientos_bus.length,
     asientos_vip: b.asientos_bus.filter((a) => a.categoria === "VIP").length,
+    grupo_id: b.grupo_id,
+    grupo: b.grupos_buses.nombre,
+    grupo_activo: b.grupos_buses.activo,
+    frecuencia_ids: b.grupos_buses.grupos_frecuencias.map(a => a.frecuencia_id),
   }));
 }
 
@@ -219,8 +232,8 @@ export async function programarViajes(
       const id = await prisma.$transaction(
         async (tx) => {
 // Bloquea el bus y comprueba su estado actual dentro de la transacción.
-const busesBloqueados = await tx.$queryRaw<{ estado: string }[]>`
-  SELECT estado
+const busesBloqueados = await tx.$queryRaw<{ estado: string; grupo_id: string }[]>`
+  SELECT estado, grupo_id
   FROM rutaec.buses
   WHERE id = ${bus.id}::uuid
     AND cooperativa_id = ${frecuencia.cooperativa_id}::uuid
@@ -230,6 +243,13 @@ const busesBloqueados = await tx.$queryRaw<{ estado: string }[]>`
 if (busesBloqueados[0]?.estado !== "ACTIVO") {
   throw new DiaOmitido("El bus ya no está activo");
 }
+if (busesBloqueados[0].grupo_id !== bus.grupo_id) throw new DiaOmitido('El bus cambió de grupo. Actualiza la planificación.');
+const autorizaciones = await tx.$queryRaw<{ id: string }[]>`
+  SELECT g.id FROM rutaec.grupos_buses g
+  JOIN rutaec.grupos_frecuencias gf ON gf.grupo_id=g.id AND gf.cooperativa_id=g.cooperativa_id
+  WHERE g.id=${bus.grupo_id}::uuid AND g.cooperativa_id=${frecuencia.cooperativa_id}::uuid
+    AND g.activo AND gf.frecuencia_id=${frecuencia.id}::uuid FOR SHARE OF g, gf`;
+if (!autorizaciones.length) throw new DiaOmitido('La frecuencia no está autorizada para el grupo del bus. Configúrala en Grupos de buses.');
 
 
           const repetido = await tx.$queryRaw<{ id: string }[]>`

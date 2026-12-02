@@ -3,6 +3,7 @@ import { autenticar } from "../../middlewares/autenticacion.js";
 import { autorizarRoles } from "../../middlewares/autorizacion.js";
 import cancelacionRoutes from './cancelacion.routes.js';
 import planificacionRoutes from './planificacion.routes.js';
+import gruposFrecuenciasRoutes from './grupos-frecuencias.routes.js';
 import {
   cambiarCierreVentas,
   cancelarViajeProgramado,
@@ -22,6 +23,7 @@ const soloGestion = [...autenticar, autorizarRoles("admin", "cooperativa")];
 router.get("/frecuencias", obtenerFrecuencias);
 router.use(cancelacionRoutes);
 router.use(planificacionRoutes);
+router.use(gruposFrecuenciasRoutes);
 router.post("/frecuencias", ...soloGestion, registrarFrecuencia);
 router.put("/frecuencias/:id", ...soloGestion, editarFrecuencia);
 router.get("/resoluciones", ...soloGestion, obtenerResoluciones);

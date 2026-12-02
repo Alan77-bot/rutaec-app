@@ -32,6 +32,7 @@ router.post('/planificacion/rotar', async (req,res) => {
   const buses = await listarBuses(s.coopId);
   const elegidos = b.bus_ids as string[];
   if (elegidos.some(id => !buses.some(bus => bus.id === id && bus.estado === 'ACTIVO' && bus.asientos_activos === bus.capacidad))) throw new ErrorHorarios(400,'Todos los buses deben estar activos y tener su distribución completa.');
+  if (elegidos.some(id => !buses.some(bus => bus.id === id && bus.grupo_activo && bus.frecuencia_ids.includes(frecuencia.id)))) throw new ErrorHorarios(400,'La frecuencia debe estar autorizada para el grupo de cada bus seleccionado. Configura Grupos de buses.');
   const fechas = fechasDeOperacion(datos.desde,datos.hasta,frecuencia.dias_frecuencia.map(d => d.dia_iso));
   if (!fechas.length) throw new ErrorHorarios(400,'La frecuencia no opera en el rango seleccionado.');
   const creados: { id:string;fecha:string;salida:string;llegada:string;asientos:number }[] = [], omitidos: {fecha:string;motivo:string}[] = [];

@@ -191,6 +191,12 @@ BEGIN
       END LOOP;
     END IF;
 
+    -- Autorización explícita de este grupo y esta frecuencia sintéticos (CC-03).
+    IF to_regclass('rutaec.grupos_frecuencias') IS NOT NULL THEN
+      INSERT INTO grupos_frecuencias(grupo_id, frecuencia_id, cooperativa_id)
+      VALUES(v_grupo, v_frecuencia, v_coop) ON CONFLICT DO NOTHING;
+    END IF;
+
     -- Un viaje publicado por cada uno de los proximos 7 dias
     FOR v_dia IN 1..7 LOOP
       v_fecha  := hoy + v_dia;

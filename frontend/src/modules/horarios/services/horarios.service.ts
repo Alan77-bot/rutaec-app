@@ -47,6 +47,10 @@ export interface FrecuenciaEntrada {
 export interface BusProgramable {
   id: string;
   cooperativa_id: string;
+  grupo_id: string;
+  grupo: string;
+  grupo_activo: boolean;
+  frecuencia_ids: string[];
   numero_unidad: string;
   placa: string;
   pisos: number;

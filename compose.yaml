@@ -18,6 +18,7 @@ services:
       - ./database/init/rutaec_configuracion.sql:/docker-entrypoint-initdb.d/03-rutaec-configuracion.sql:ro
       - ./database/init/rutaec_ventanilla.sql:/docker-entrypoint-initdb.d/04-rutaec-ventanilla.sql:ro
       - ./database/init/rutaec_codigos_frecuencia.sql:/docker-entrypoint-initdb.d/05-rutaec-codigos-frecuencia.sql:ro
+      - ./database/init/rutaec_grupos_frecuencias.sql:/docker-entrypoint-initdb.d/06-rutaec-grupos-frecuencias.sql:ro
       - ./database/init/rutaec_rol_chofer.sql:/docker-entrypoint-initdb.d/90-rutaec-rol-chofer.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
