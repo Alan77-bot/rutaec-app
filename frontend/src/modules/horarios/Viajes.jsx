@@ -112,16 +112,9 @@ export default function Viajes({ integrada = false }) {
     (f) => f.cooperativa_id === form.cooperativa_id && f.activa
   )
   const frecuencia = frecuencias.find((f) => f.id === form.frecuencia_id)
+  const busesAutorizados = buses.filter(b => b.grupo_activo && b.frecuencia_ids?.includes(form.frecuencia_id))
   const ruta = rutas.find((r) => r.id === frecuencia?.ruta_id)
   const tramos = useMemo(() => tramosDe(ruta), [ruta])
-  const bus = buses.find((b) => b.id === form.bus_id)
-  const pideVip = (bus?.asientos_vip ?? 0) > 0
-
-  const cambiarTarifa = (clave, campo, valor) =>
-    setForm((f) => ({
-      ...f,
-      tarifas: { ...f.tarifas, [clave]: { ...f.tarifas[clave], [campo]: valor } },
-    }))
 
   const programar = async (e) => {
     e.preventDefault()
@@ -131,16 +124,6 @@ export default function Viajes({ integrada = false }) {
       desde: form.desde,
       hasta: form.hasta,
       minutos_cierre: Number(form.minutos_cierre),
-      fuente_normativa: form.fuente_normativa.trim(),
-      tarifas: tramos.map((t) => {
-        const valor = form.tarifas[`${t.o}-${t.d}`] ?? {}
-        return {
-          origen_orden: t.o,
-          destino_orden: t.d,
-          normal: Number(valor.normal),
-          vip: pideVip ? Number(valor.vip) : null,
-        }
-      }),
     }
     const r = await ejecutar(() => horariosService.programarViajes(entrada))
     if (r.ok) {
@@ -282,7 +265,7 @@ export default function Viajes({ integrada = false }) {
             Frecuencia
             <select
               value={form.frecuencia_id}
-              onChange={(e) => setForm({ ...form, frecuencia_id: e.target.value, tarifas: {} })}
+              onChange={(e) => setForm({ ...form, frecuencia_id: e.target.value, bus_id: '', tarifas: {} })}
               required
             >
               <option value="">Selecciona una frecuencia...</option>
@@ -296,12 +279,13 @@ export default function Viajes({ integrada = false }) {
             Bus
             <select value={form.bus_id} onChange={(e) => setForm({ ...form, bus_id: e.target.value })} required>
               <option value="">Selecciona un bus...</option>
-              {buses.map((b) => (
+              {busesAutorizados.map((b) => (
                 <option key={b.id} value={b.id} disabled={b.estado !== 'ACTIVO' || b.asientos_activos !== b.capacidad}>
                   N.º {b.numero_unidad} · {b.placa} · {b.capacidad} asientos{b.asientos_vip > 0 ? ` (${b.asientos_vip} VIP)` : ''}
                 </option>
               ))}
             </select>
+            {form.frecuencia_id && !busesAutorizados.length && <small>No hay buses de grupos autorizados. Configura esta frecuencia en Grupos de buses.</small>}
           </label>
 
           <div style={fila}>
@@ -320,40 +304,7 @@ export default function Viajes({ integrada = false }) {
             <input type="number" min="0" max="1440" value={form.minutos_cierre} onChange={(e) => setForm({ ...form, minutos_cierre: e.target.value })} required />
           </label>
 
-          <label>
-            Fuente normativa de las tarifas
-            <input
-              value={form.fuente_normativa}
-              onChange={(e) => setForm({ ...form, fuente_normativa: e.target.value })}
-              placeholder="Resolución ANT de tarifas 2026"
-              required
-            />
-          </label>
-
-          {tramos.length > 0 && (
-            <>
-              <p><b>Tarifas por tramo (USD)</b></p>
-              {tramos.map((t) => {
-                const clave = `${t.o}-${t.d}`
-                const valor = form.tarifas[clave] ?? {}
-                return (
-                  <div key={clave} style={fila}>
-                    <label style={{ ...campo, flex: 2 }}>
-                      {t.texto}
-                      <input type="number" style={entrada} min="0.01" step="0.01" placeholder="Normal" value={valor.normal ?? ''} onChange={(e) => cambiarTarifa(clave, 'normal', e.target.value)} required />
-                    </label>
-                    {pideVip && (
-                      <label style={campo}>
-                        VIP
-                        <input type="number" style={entrada} min="0.01" step="0.01" placeholder="VIP" value={valor.vip ?? ''} onChange={(e) => cambiarTarifa(clave, 'vip', e.target.value)} required />
-                      </label>
-                    )}
-                  </div>
-                )
-              })}
-            </>
-          )}
-
+          <p>Las tarifas de los {tramos.length} tramos se calculan con la configuración guardada de esta frecuencia. Puedes editarla en Rutas y frecuencias → Tarifas.</p>
           <button className="btn btn-oscuro">Programar viajes</button>
 
           {resultado && (

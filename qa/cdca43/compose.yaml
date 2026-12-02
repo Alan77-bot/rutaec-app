@@ -1,0 +1,78 @@
+name: rutaec-cdca43-qa
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rutaec_qa
+      POSTGRES_PASSWORD: solo_qa_cdca43
+      POSTGRES_DB: rutaec_cdca43_qa
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../database/init/rutaec_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../../database/init/rutaec_catalogo.sql:/docker-entrypoint-initdb.d/02-catalogo.sql:ro
+      - ../../database/init/rutaec_configuracion.sql:/docker-entrypoint-initdb.d/03-configuracion.sql:ro
+      - ../../database/init/rutaec_ventanilla.sql:/docker-entrypoint-initdb.d/04-ventanilla.sql:ro
+      # Fixtures exclusivamente sintéticos antes de instalar autorizaciones de grupos.
+      - ../../database/scripts/datos_prueba_viajes.sql:/docker-entrypoint-initdb.d/05-datos-sinteticos.sql:ro
+      - ../../database/init/rutaec_codigos_frecuencia.sql:/docker-entrypoint-initdb.d/06-codigos.sql:ro
+      - ../../database/init/rutaec_grupos_frecuencias.sql:/docker-entrypoint-initdb.d/07-grupos.sql:ro
+      - ../../database/init/rutaec_categorias_asiento.sql:/docker-entrypoint-initdb.d/08-categorias.sql:ro
+      - ../../database/init/rutaec_tarifas_frecuencia.sql:/docker-entrypoint-initdb.d/09-tarifas.sql:ro
+      - ../../database/init/rutaec_programaciones.sql:/docker-entrypoint-initdb.d/10-programacion.sql:ro
+      - ../../database/init/rutaec_publicidad.sql:/docker-entrypoint-initdb.d/11-publicidad.sql:ro
+      - ../../database/init/rutaec_publicidad_selecciones.sql:/docker-entrypoint-initdb.d/12-selecciones.sql:ro
+      - ../../database/init/rutaec_rol_chofer.sql:/docker-entrypoint-initdb.d/13-rol-chofer.sql:ro
+      - ../../database/init/rutaec_personal_bus.sql:/docker-entrypoint-initdb.d/14-personal-bus.sql:ro
+      - ../../database/init/rutaec_viajes_chofer.sql:/docker-entrypoint-initdb.d/15-viajes-chofer.sql:ro
+      - ../../database/init/rutaec_planos_bus.sql:/docker-entrypoint-initdb.d/16-planos.sql:ro
+      - ../../database/init/rutaec_flota_historial.sql:/docker-entrypoint-initdb.d/17-flota-historial.sql:ro
+      - ../../database/init/rutaec_numeracion_bus.sql:/docker-entrypoint-initdb.d/18-numeracion.sql:ro
+      - ../../database/init/rutaec_valoraciones.sql:/docker-entrypoint-initdb.d/19-valoraciones.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U rutaec_qa -d rutaec_cdca43_qa]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  restauracion:
+    image: postgres:17-alpine
+    profiles: [restauracion]
+    environment:
+      POSTGRES_USER: rutaec_qa
+      POSTGRES_PASSWORD: solo_qa_cdca43
+      POSTGRES_DB: rutaec_cdca43_restauracion
+    volumes:
+      - pgrestauracion:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U rutaec_qa -d rutaec_cdca43_restauracion]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  backend:
+    image: ${RUTAEC_QA_BACKEND_IMAGE:?Usa el script de CDCA-43 para fijar la imagen QA}
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://rutaec_qa:solo_qa_cdca43@postgres:5432/rutaec_cdca43_qa?schema=rutaec
+      NODE_ENV: development
+      PORT: "3000"
+      FRONTEND_URL: http://localhost:53043
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      TARJETA_MODO_DEMO: "true"
+      COMPROBANTES_DIR: /var/lib/rutaec/comprobantes
+      PERSONALIZACION_DIR: /var/lib/rutaec/personalizacion
+      DOCUMENTOS_DIR: /var/lib/rutaec/documentos
+      RUTAEC_ENSAYO_CDC43: "1"
+    ports:
+      - "127.0.0.1:53043:3000"
+    volumes:
+      - archivos:/var/lib/rutaec
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  pgdata:
+  pgrestauracion:
+  archivos:
+networks:
+  default:
+    internal: true

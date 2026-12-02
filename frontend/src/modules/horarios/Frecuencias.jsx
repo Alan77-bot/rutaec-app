@@ -1,4 +1,5 @@
 import { horaLlegada } from './horaLlegada'
+import RutasFrecuencias from '../rutas/RutasFrecuencias'
 import { Link } from 'react-router-dom'
 import Dialogo from '../../components/ui/Dialogo'
 import { useCallback, useEffect, useState } from 'react'
@@ -28,7 +29,12 @@ const textoDias = (dias) =>
     ? 'Todos los días'
     : dias.map((d) => DIAS.find((x) => x.n === d)?.corto).join(', ')
 
-export default function Frecuencias({ integrada = false, onTotalChange }) {
+export default function Frecuencias(props) {
+  const { sesion } = useApp()
+  return sesion?.rol === 'cooperativa' ? <RutasFrecuencias {...props} /> : <FrecuenciasCatalogo {...props} />
+}
+
+function FrecuenciasCatalogo({ integrada = false, onTotalChange }) {
   const { sesion, ejecutar } = useApp()
   const esCoop = sesion?.rol === 'cooperativa'
 
@@ -232,10 +238,9 @@ export default function Frecuencias({ integrada = false, onTotalChange }) {
           <label>
             Código
             <input
-              value={form.codigo}
-              onChange={(e) => setForm({ ...form, codigo: e.target.value })}
+              value={form.id ? form.codigo : 'Automático al guardar'}
+              readOnly
               placeholder="UIO-AMB-0600"
-              required
             />
           </label>
 

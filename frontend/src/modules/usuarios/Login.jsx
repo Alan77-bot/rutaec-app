@@ -2,10 +2,11 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import Icon from '../../components/Icon'
-import { RUTA_POR_ROL } from '../../data/usuarios'
+import { destinoTrasIngresar } from '../../data/acceso'
 import RegistroForm from './RegistroForm'
 import VerificarCorreo from './VerificarCorreo'
 import { usuariosService } from './services/usuarios.service'
+import { esCorreoValido } from './correo.validacion'
 
 export default function Login() {
   const { sesion, cargando, iniciarSesion, avisar, config } = useApp()
@@ -24,21 +25,15 @@ export default function Login() {
 
   const destinoSolicitado = loc.state?.from
 
+  // Solo se ofrece volver a una página de cliente: la ruta privada de la cuenta
+  // anterior (por ejemplo /oficinista al cerrar sesión) no se hereda.
   const destinoSeguro =
-    typeof destinoSolicitado === 'string' &&
-    destinoSolicitado.startsWith('/') &&
-    !destinoSolicitado.startsWith('//') &&
-    !destinoSolicitado.includes('\\') &&
-    !destinoSolicitado.startsWith('/ingresar')
+    destinoTrasIngresar('usuario', destinoSolicitado) === destinoSolicitado
       ? destinoSolicitado
       : null
 
   function rutaInicial(usuario) {
-    if (usuario.rol === 'usuario' && destinoSeguro) {
-      return destinoSeguro
-    }
-
-    return RUTA_POR_ROL[usuario.rol] ?? '/'
+    return destinoTrasIngresar(usuario.rol, destinoSeguro)
   }
 
   function volverAlLogin() {
@@ -95,7 +90,7 @@ export default function Login() {
 
     setError('')
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+    if (!esCorreoValido(correo.trim())) {
       setError('Escribe un correo electrónico válido.')
       return
     }

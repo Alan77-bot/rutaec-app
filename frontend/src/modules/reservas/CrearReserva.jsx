@@ -2,15 +2,17 @@ import SolicitudDescuentoPasajero from './SolicitudDescuentoPasajero'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
+import { conservarDatosReserva } from './compra.pasajeros'
 
-export default function CrearReserva({ pasajeros, viajeId, origen, destino, cooperativaId }) {
+export default function CrearReserva({ pasajeros, viajeId, origen, destino, cooperativaId, cantidad, datosPrevios, onVolver }) {
   const nav = useNavigate()
   const { sesion } = useApp()
-  const [compradorId, setCompradorId] = useState(() => sesion?.rol === 'oficinista' ? sessionStorage.getItem('rutaec:comprador-ventanilla') ?? '' : '')
+  const [compradorId] = useState(() => sesion?.rol === 'oficinista' ? sessionStorage.getItem('rutaec:comprador-ventanilla') ?? '' : '')
   const [presencial] = useState(() => {try{return sesion?.rol==='oficinista'?JSON.parse(sessionStorage.getItem('rutaec:comprador-presencial')||'null'):null}catch{return null}})
   const [politicas,setPoliticas]=useState([]),[version,setVersion]=useState(0)
   const clave = useRef(crypto.randomUUID())
-  const [datos, setDatos] = useState(() => pasajeros.map((p,i) => ({ asientoId: p.asientoId, nombres: i===0&&presencial?presencial.nombres:p.nombre.split(' ').slice(0,-1).join(' ')||p.nombre, apellidos: i===0&&presencial?presencial.apellidos:p.nombre.split(' ').slice(-1)[0]||'', documento: p.cedula.toUpperCase(), tipoDocumento:p.tipoDocumento??'CEDULA', paisDocumento:p.paisDocumento??'EC', fechaNacimiento: '', validacionId: '', politicaId:'',documentoVerificado:false })))
+  // Al volver desde el paso anterior se conserva lo ya escrito para el mismo asiento (CC-12).
+  const [datos, setDatos] = useState(() => conservarDatosReserva(pasajeros, datosPrevios, (p,i) => ({ asientoId: p.asientoId, nombres: i===0&&presencial?presencial.nombres:p.nombre.split(' ').slice(0,-1).join(' ')||p.nombre, apellidos: i===0&&presencial?presencial.apellidos:p.nombre.split(' ').slice(-1)[0]||'', documento: p.cedula.toUpperCase(), tipoDocumento:p.tipoDocumento??'CEDULA', paisDocumento:p.paisDocumento??'EC', fechaNacimiento: '', validacionId: '', politicaId:'',documentoVerificado:false })))
   const [validaciones, setValidaciones] = useState([])
   useEffect(() => {
     const c = new AbortController()
@@ -24,7 +26,7 @@ export default function CrearReserva({ pasajeros, viajeId, origen, destino, coop
   async function guardar(e) {
     e.preventDefault(); if (ocupado) return; setOcupado(true); setError('')
     try {
-      const r = await fetch('/api/reservas/compras', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ viajeId, origen, destino, pasajeros: datos, compradorId: compradorId || undefined, compradorPresencial:presencial||undefined, claveIdempotencia: clave.current }) })
+      const r = await fetch('/api/reservas/compras', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ viajeId, origen, destino, cantidad, pasajeros: datos, compradorId: compradorId || undefined, compradorPresencial:presencial||undefined, claveIdempotencia: clave.current }) })
       const cuerpo = await r.json()
       if (!r.ok) throw new Error(cuerpo.error ?? 'No se pudo crear la reserva.')
       nav(`/pagar/${cuerpo.datos.id}`, { replace: true })
@@ -47,6 +49,9 @@ export default function CrearReserva({ pasajeros, viajeId, origen, destino, coop
       <label>Descuento aprobado<select value={p.validacionId} onChange={e => cambiar(i, "validacionId", e.target.value)}><option value="">Tarifa normal (sin descuento)</option>{validaciones.filter(v=>v.estado==="APROBADA"&&v.cooperativa_id===cooperativaId&&v.pasajeros.numero_documento===p.documento.toUpperCase()&&v.pasajeros.tipo_documento===p.tipoDocumento&&v.pasajeros.pais_documento===p.paisDocumento).map(v=><option key={v.id} value={v.id}>{v.politicas_descuento.descripcion}</option>)}</select></label></>}
     </fieldset>)}
     {datos.some(p => !p.validacionId && !p.politicaId) && <label><input type="checkbox" required /> Acepto la tarifa normal para los pasajeros sin descuento aprobado. Puedo solicitar la validación documental antes de reservar.</label>}
-    <button className="btn btn-acento btn-lg" disabled={ocupado}>{ocupado ? 'Reservando…' : 'Reservar por cinco minutos'}</button>
+    <div className="acciones">
+      {onVolver && <button type="button" className="btn btn-claro" disabled={ocupado} onClick={() => onVolver(datos)}>Atrás</button>}
+      <button className="btn btn-acento btn-lg" disabled={ocupado}>{ocupado ? 'Reservando…' : 'Reservar por cinco minutos'}</button>
+    </div>
   </form>
 }

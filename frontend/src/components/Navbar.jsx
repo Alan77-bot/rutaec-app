@@ -5,7 +5,7 @@ import Icon from './Icon'
 import VisorCorreo from './VisorCorreo'
 import { ROLES } from '../data/usuarios'
 import { usePersonalizacion } from '../context/PersonalizacionContext'
-import { esPersonal, inicioPorRol } from '../data/acceso'
+import { inicioPorRol } from '../data/acceso'
 
 export default function Navbar({ panel = false, onAbrirMenu }) {
   const { sesion, cerrarSesion, config, correos, marcarLeidos } = useApp()
@@ -68,7 +68,7 @@ export default function Navbar({ panel = false, onAbrirMenu }) {
         {!panel && <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menú" aria-expanded={menu}><Icon n={menu ? 'x' : 'route'} /></button>}
 
         {!panel && <nav className={'links' + (menu ? ' abierto' : '')} onClick={() => setMenu(false)}>
-          <NavLink to={inicioPorRol(sesion?.rol)} end>{sesion?.rol === 'admin' ? 'Administración' : sesion?.rol === 'cooperativa' ? 'Mi cooperativa' : sesion?.rol === 'oficinista' ? 'Ventanilla' : 'Buscar viajes'}</NavLink>
+          <NavLink to={inicioPorRol(sesion?.rol)} end>{sesion?.rol === 'admin' ? 'Administración' : sesion?.rol === 'cooperativa' ? 'Mi cooperativa' : sesion?.rol === 'oficinista' ? 'Ventanilla' : sesion?.rol === 'chofer' ? 'Mi panel' : 'Buscar viajes'}</NavLink>
           {sesion && <NavLink to="/perfil">Mi perfil</NavLink>}
           {["cooperativa","oficinista"].includes(sesion?.rol) && <NavLink to="/revisiones">Revisiones</NavLink>}
           {(!sesion || sesion.rol === 'usuario') && <NavLink to="/mis-viajes">Mis viajes</NavLink>}

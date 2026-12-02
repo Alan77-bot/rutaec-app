@@ -3,7 +3,7 @@ import { prisma } from "../../lib/prisma.js";
 export class ErrorBoleto extends Error {
   constructor(
     public estado: number,
-    mensaje: string
+    mensaje: string,
   ) {
     super(mensaje);
   }
@@ -12,12 +12,11 @@ export class ErrorBoleto extends Error {
 // Datos mínimos de la sesión que usa este módulo (los entrega el login).
 export type SesionBoletos = {
   id: string;
-  rol: "admin" | "cooperativa" | "oficinista" | "usuario";
+  rol: "admin" | "cooperativa" | "oficinista" | "usuario" | "chofer";
   coopId: string | null;
 };
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function esUuid(valor: unknown): valor is string {
   return typeof valor === "string" && UUID.test(valor);
@@ -44,7 +43,14 @@ export type DatosEmision = {
   correo?: string | null;
   telefono?: string | null;
   pasajero: { nombres?: string; apellidos?: string; [clave: string]: unknown };
-  asiento: { numero?: string; piso?: number; categoria?: string; [clave: string]: unknown };
+  asiento: {
+    numero?: string;
+    piso?: number;
+    categoria?: string;
+    categoria_nombre?: string;
+    categoria_condiciones?: string | null;
+    [clave: string]: unknown;
+  };
   origen: string;
   destino: string;
   salida: string;
@@ -95,7 +101,7 @@ export async function listarBoletosDelUsuario(usuarioId: string) {
        JOIN rutaec.compras c ON c.id = b.compra_id
       WHERE c.comprador_id = $1::uuid
       ORDER BY b.emitido_en DESC`,
-    usuarioId
+    usuarioId,
   );
 
   return filas.map((fila) => paraCliente(fila, true));
@@ -103,7 +109,7 @@ export async function listarBoletosDelUsuario(usuarioId: string) {
 
 export async function buscarBoletoConPermiso(
   boletoId: string,
-  sesion: SesionBoletos
+  sesion: SesionBoletos,
 ): Promise<FilaBoleto> {
   if (!esUuid(boletoId)) {
     throw new ErrorBoleto(400, "El identificador del boleto no es válido.");
@@ -114,7 +120,7 @@ export async function buscarBoletoConPermiso(
        FROM rutaec.boletos b
        JOIN rutaec.compras c ON c.id = b.compra_id
       WHERE b.id = $1::uuid`,
-    boletoId
+    boletoId,
   );
 
   const fila = filas[0];

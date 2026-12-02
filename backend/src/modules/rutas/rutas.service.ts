@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 
 export async function listarCiudades() {
   return prisma.ciudades.findMany({
@@ -110,7 +111,7 @@ function validarParadas(crudas: unknown): ParadaEntrada[] {
   });
 }
 
-async function validarReglasParadas(paradas: ParadaEntrada[]): Promise<void> {
+export async function validarReglasParadas(paradas: ParadaEntrada[], db: Prisma.TransactionClient = prisma): Promise<void> {
   const primera = paradas[0];
   const ultima = paradas[paradas.length - 1];
   if (!primera || !ultima) {
@@ -141,7 +142,7 @@ async function validarReglasParadas(paradas: ParadaEntrada[]): Promise<void> {
     }
   }
 
-  const terminales = await prisma.terminales.findMany({
+  const terminales = await db.terminales.findMany({
     where: { id: { in: [...ids] } },
     select: { id: true, ciudad_id: true },
   });
@@ -157,7 +158,7 @@ async function validarReglasParadas(paradas: ParadaEntrada[]): Promise<void> {
   }
 }
 
-function validarEntrada(datos: unknown): RutaEntrada {
+export function validarEntrada(datos: unknown): RutaEntrada {
   if (typeof datos !== "object" || datos === null) {
     throw new ErrorRutas(400, "El cuerpo de la peticion es obligatorio");
   }

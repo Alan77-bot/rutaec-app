@@ -2,7 +2,9 @@ import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
 import { enviarCodigoVerificacion } from "./correo.service.js";
+import { esRechazoDelDestinatario } from "./correo.envio.js";
 import { ErrorAutenticacion } from "./usuarios.service.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 const DURACION_CODIGO_MS = 10 * 60 * 1000;
 const ESPERA_REENVIO_MS = 60 * 1000;
@@ -167,7 +169,7 @@ export async function reenviarCodigo(entrada: unknown) {
   if (
     typeof correoEntrada !== "string" ||
     correoEntrada.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoEntrada.trim())
+    !esCorreoValido(correoEntrada.trim())
   ) {
     throw new ErrorAutenticacion(400, "Introduce un correo válido.");
   }
@@ -307,7 +309,7 @@ export async function reenviarCodigo(entrada: unknown) {
       codigo,
       verificacion.vence_en
     );
-  } catch {
+  } catch (fallo) {
     await prisma.tokens_acceso.updateMany({
       where: {
         id: verificacion.id,
@@ -319,10 +321,15 @@ export async function reenviarCodigo(entrada: unknown) {
       },
     });
 
-    throw new ErrorAutenticacion(
-      503,
-      "No pudimos enviar el código. Espera un minuto e inténtalo nuevamente."
-    );
+    throw esRechazoDelDestinatario(fallo)
+      ? new ErrorAutenticacion(
+          422,
+          "El servidor de tu correo no aceptó el mensaje. Revisa que la dirección esté bien escrita."
+        )
+      : new ErrorAutenticacion(
+          503,
+          "No pudimos enviar el código. Espera un minuto e inténtalo nuevamente."
+        );
   }
 
   return {

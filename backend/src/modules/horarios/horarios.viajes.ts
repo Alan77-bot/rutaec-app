@@ -8,7 +8,9 @@ import {
   instanteEnZona,
 } from "./horarios.programacion.js";
 import { ErrorHorarios } from "./horarios.service.js";
-import { validarGeneracion, type TarifaTramo } from "./horarios.validacion.js";
+import { validarProgramacionConfigurada } from "./horarios.validacion.js";
+import { tarifasParaPublicar } from './tarifas.service.js';
+import { asignarChoferAlPublicar } from './chofer-viajes.service.js';
 
 export interface BusProgramable {
   id: string;
@@ -20,16 +22,25 @@ export interface BusProgramable {
   estado: string;
   asientos_activos: number;
   asientos_vip: number;
+  grupo_id: string;
+  grupo: string;
+  grupo_activo: boolean;
+  frecuencia_ids: string[];
 }
 
 // Buses con los datos que se necesitan para asignarlos a un viaje. Un bus solo
 // se puede publicar si tiene exactamente "capacidad" asientos activos.
 export async function listarBuses(cooperativaId?: string): Promise<BusProgramable[]> {
+  const hoy = fechaUtc(hoyEn('America/Guayaquil'));
   const buses = await prisma.buses.findMany({
     where: cooperativaId ? { cooperativa_id: cooperativaId } : undefined,
     orderBy: [{ numero_unidad: "asc" }],
     include: {
       asientos_bus: { where: { activo: true }, select: { categoria: true } },
+      grupos_buses: { include: { grupos_frecuencias: {
+        where: { frecuencias: { activa: true, rutas: { activa: true }, resoluciones: { vigente_desde: { lte: hoy }, OR: [{ vigente_hasta: null }, { vigente_hasta: { gte: hoy } }] } } },
+        select: { frecuencia_id: true },
+      } } },
     },
   });
 
@@ -43,6 +54,10 @@ export async function listarBuses(cooperativaId?: string): Promise<BusProgramabl
     estado: b.estado,
     asientos_activos: b.asientos_bus.length,
     asientos_vip: b.asientos_bus.filter((a) => a.categoria === "VIP").length,
+    grupo_id: b.grupo_id,
+    grupo: b.grupos_buses.nombre,
+    grupo_activo: b.grupos_buses.activo,
+    frecuencia_ids: b.grupos_buses.grupos_frecuencias.map(a => a.frecuencia_id),
   }));
 }
 
@@ -79,20 +94,6 @@ function mensajeBd(error: unknown): string {
   return coincidencia
     ? coincidencia[1].trim()
     : "La base de datos no acepto la publicacion del viaje";
-}
-
-// Tramos que se pueden vender: de una parada con subida a otra posterior con bajada.
-function tramosVendibles(
-  paradas: { orden: number; permite_subida: boolean; permite_bajada: boolean }[]
-): [number, number][] {
-  const tramos: [number, number][] = [];
-  for (const o of paradas) {
-    if (!o.permite_subida) continue;
-    for (const d of paradas) {
-      if (d.orden > o.orden && d.permite_bajada) tramos.push([o.orden, d.orden]);
-    }
-  }
-  return tramos;
 }
 
 /**
@@ -142,7 +143,7 @@ export async function programarViajes(
   const zona = frecuencia.zona_horaria;
   let datos;
   try {
-    datos = validarGeneracion(cuerpo, hoyEn(zona));
+    datos = validarProgramacionConfigurada(cuerpo, hoyEn(zona));
   } catch (error) {
     throw new ErrorHorarios(400, (error as Error).message);
   }
@@ -162,27 +163,12 @@ export async function programarViajes(
   if (bus.asientos_bus.some((a) => a.piso > bus.pisos)) {
     throw new ErrorHorarios(400, "El bus tiene asientos en un piso que no existe");
   }
-  const tieneVip = bus.asientos_bus.some((a) => a.categoria === "VIP");
+  // CDCA-37 valida las tarifas por código del catálogo al publicar.
 
   const paradas = frecuencia.rutas.paradas_ruta;
   if (paradas.length < 2) throw new ErrorHorarios(400, "La ruta necesita al menos 2 paradas");
   const ultimaParada = paradas[paradas.length - 1];
 
-  const porTramo = new Map<string, TarifaTramo>(
-    datos.tarifas.map((t) => [`${t.origen_orden}-${t.destino_orden}`, t])
-  );
-  for (const t of datos.tarifas) {
-    if (t.destino_orden > ultimaParada.orden) {
-      throw new ErrorHorarios(400, `La ruta no tiene la parada ${t.destino_orden}`);
-    }
-  }
-  for (const [o, d] of tramosVendibles(paradas)) {
-    const tarifa = porTramo.get(`${o}-${d}`);
-    if (!tarifa) throw new ErrorHorarios(400, `Falta la tarifa del tramo ${o} a ${d}`);
-    if (tieneVip && tarifa.vip === null) {
-      throw new ErrorHorarios(400, `El bus tiene asientos VIP: falta la tarifa VIP del tramo ${o} a ${d}`);
-    }
-  }
 
   const fechas = fechasDeOperacion(
     datos.desde,
@@ -213,9 +199,11 @@ export async function programarViajes(
 
       const id = await prisma.$transaction(
         async (tx) => {
+          await tx.$queryRaw`SELECT id FROM rutaec.cooperativas WHERE id=${frecuencia.cooperativa_id}::uuid FOR SHARE`;
+          await tx.$queryRaw`SELECT id FROM rutaec.frecuencias WHERE id=${frecuencia.id}::uuid FOR SHARE`;
 // Bloquea el bus y comprueba su estado actual dentro de la transacción.
-const busesBloqueados = await tx.$queryRaw<{ estado: string }[]>`
-  SELECT estado
+const busesBloqueados = await tx.$queryRaw<{ estado: string; grupo_id: string }[]>`
+  SELECT estado, grupo_id
   FROM rutaec.buses
   WHERE id = ${bus.id}::uuid
     AND cooperativa_id = ${frecuencia.cooperativa_id}::uuid
@@ -225,6 +213,14 @@ const busesBloqueados = await tx.$queryRaw<{ estado: string }[]>`
 if (busesBloqueados[0]?.estado !== "ACTIVO") {
   throw new DiaOmitido("El bus ya no está activo");
 }
+if (busesBloqueados[0].grupo_id !== bus.grupo_id) throw new DiaOmitido('El bus cambió de grupo. Actualiza la planificación.');
+const autorizaciones = await tx.$queryRaw<{ id: string }[]>`
+  SELECT g.id FROM rutaec.grupos_buses g
+  JOIN rutaec.grupos_frecuencias gf ON gf.grupo_id=g.id AND gf.cooperativa_id=g.cooperativa_id
+  WHERE g.id=${bus.grupo_id}::uuid AND g.cooperativa_id=${frecuencia.cooperativa_id}::uuid
+    AND g.activo AND gf.frecuencia_id=${frecuencia.id}::uuid FOR SHARE OF g, gf`;
+if (!autorizaciones.length) throw new DiaOmitido('La frecuencia no está autorizada para el grupo del bus. Configúrala en Grupos de buses.');
+const tarifasConfiguradas = await tarifasParaPublicar(tx, frecuencia.id, frecuencia.cooperativa_id, bus.asientos_bus.map(a=>a.categoria), paradas);
 
 
           const repetido = await tx.$queryRaw<{ id: string }[]>`
@@ -319,21 +315,11 @@ if (busesBloqueados[0]?.estado !== "ACTIVO") {
           });
 
           await tx.tarifas_viaje.createMany({
-            data: datos.tarifas.flatMap((t) => {
-              const base = {
-                viaje_id: viaje.id,
-                origen_orden: t.origen_orden,
-                destino_orden: t.destino_orden,
-                fuente_normativa: datos.fuente_normativa,
-                vigente_desde: dia,
-              };
-              const filas = [{ ...base, categoria: "NORMAL", importe: t.normal }];
-              if (t.vip !== null) filas.push({ ...base, categoria: "VIP", importe: t.vip });
-              return filas;
-            }),
+            data: tarifasConfiguradas.map(t => ({...t,viaje_id:viaje.id,vigente_desde:dia})),
           });
 
           await tx.viajes.update({ where: { id: viaje.id }, data: { estado: "PUBLICADO" } });
+          await asignarChoferAlPublicar(tx, frecuencia.cooperativa_id, usuarioId, viaje.id, bus.id, fin);
           return viaje.id;
         },
         { timeout: 20000 }
@@ -347,7 +333,7 @@ if (busesBloqueados[0]?.estado !== "ACTIVO") {
         asientos: bus.asientos_bus.length,
       });
     } catch (error) {
-      if (error instanceof DiaOmitido) {
+      if (error instanceof DiaOmitido || error instanceof ErrorHorarios) {
         resultado.omitidos.push({ fecha, motivo: error.message });
       } else {
         console.error(`Error al programar el viaje del ${fecha}:`, error);

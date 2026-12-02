@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import { validarFrecuencia } from "./horarios.validacion.js";
 
 export class ErrorHorarios extends Error {
@@ -16,11 +17,12 @@ function horaTexto(hora: Date): string {
   return hora.toISOString().slice(11, 16);
 }
 
-export async function listarFrecuencias(frecuenciaId?: string) {
+export async function listarFrecuencias(frecuenciaId?: string, cooperativaId?: string) {
   const frecuencias = await prisma.frecuencias.findMany({
-    where: frecuenciaId ? { id: frecuenciaId } : undefined,
+    where: { ...(frecuenciaId ? { id: frecuenciaId } : {}), ...(cooperativaId ? { cooperativa_id: cooperativaId } : {}) },
     orderBy: [{ codigo: "asc" }],
     include: {
+      _count: { select: { viajes: true } },
       cooperativas: { select: { nombre_comercial: true } },
       rutas: { select: { nombre: true } },
       resoluciones: { select: { numero: true } },
@@ -43,6 +45,7 @@ export async function listarFrecuencias(frecuenciaId?: string) {
     hora_salida: horaTexto(f.hora_salida),
     zona_horaria: f.zona_horaria,
     activa: f.activa,
+    puede_eliminar: f._count?.viajes === 0,
     dias: f.dias_frecuencia.map((d) => d.dia_iso),
   }));
 }
@@ -74,12 +77,13 @@ function horaADate(hora: string): Date {
 }
 
 // Comprueba contra la base que la ruta y la resolucion sirvan para la frecuencia.
-async function verificarReferencias(
+export async function verificarReferencias(
   cooperativaId: string,
   rutaId: string,
-  resolucionId: string
+  resolucionId: string,
+  db: Prisma.TransactionClient = prisma
 ): Promise<void> {
-  const ruta = await prisma.rutas.findFirst({
+  const ruta = await db.rutas.findFirst({
     where: { id: rutaId, cooperativa_id: cooperativaId },
     select: { activa: true },
   });
@@ -90,7 +94,7 @@ async function verificarReferencias(
     throw new ErrorHorarios(400, "La ruta esta desactivada");
   }
 
-  const resolucion = await prisma.resoluciones.findFirst({
+  const resolucion = await db.resoluciones.findFirst({
     where: { id: resolucionId, cooperativa_id: cooperativaId },
   });
   if (!resolucion) {
@@ -108,7 +112,7 @@ async function verificarReferencias(
 export async function crearFrecuencia(cuerpo: unknown, cooperativaId: string) {
   let datos;
   try {
-    datos = validarFrecuencia(cuerpo);
+    datos = validarFrecuencia({ ...(cuerpo && typeof cuerpo === 'object' ? cuerpo : {}), codigo: 'AUTOMATICO' });
   } catch (error) {
     throw new ErrorHorarios(400, (error as Error).message);
   }
@@ -120,7 +124,6 @@ export async function crearFrecuencia(cuerpo: unknown, cooperativaId: string) {
       const frecuencia = await tx.frecuencias.create({
         data: {
           cooperativa_id: cooperativaId,
-          codigo: datos.codigo,
           ruta_id: datos.ruta_id,
           resolucion_id: datos.resolucion_id,
           hora_salida: horaADate(datos.hora_salida),
@@ -172,7 +175,7 @@ export async function actualizarFrecuencia(
 
   let datos;
   try {
-    datos = validarFrecuencia(cuerpo);
+    datos = validarFrecuencia({ ...(cuerpo && typeof cuerpo === 'object' ? cuerpo : {}), codigo: 'AUTOMATICO' });
   } catch (error) {
     throw new ErrorHorarios(400, (error as Error).message);
   }
@@ -187,7 +190,6 @@ export async function actualizarFrecuencia(
       await tx.frecuencias.update({
         where: { id: frecuenciaId },
         data: {
-          codigo: datos.codigo,
           ruta_id: datos.ruta_id,
           resolucion_id: datos.resolucion_id,
           hora_salida: horaADate(datos.hora_salida),

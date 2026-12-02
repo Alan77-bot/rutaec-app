@@ -18,6 +18,7 @@ import Resultados from "./modules/reservas/Resultados";
 import Compra from "./modules/reservas/Compra";
 import Boleto from "./modules/boletos/Boleto";
 import Historial from "./modules/boletos/Historial";
+import Abordaje from "./modules/boletos/Abordaje";
 import PanelOficinista from "./modules/pagos/PanelOficinista";
 import PresentarPago from "./modules/pagos/PresentarPago";
 import PanelCoop from "./modules/cooperativas/PanelCoop";
@@ -32,8 +33,8 @@ import Viajes from "./modules/horarios/Viajes";
 import RecuperarContrasena from "./modules/usuarios/RecuperarContrasena";
 import RestablecerContrasena from "./modules/usuarios/RestablecerContrasena";
 import { esPersonal, inicioPorRol } from './data/acceso';
-import SelectorCooperativa from './components/SelectorCooperativa';
 import CorreoLocal from './modules/usuarios/CorreoLocal';
+import PanelChofer from './modules/chofer/PanelChofer';
 
 function Inicio() {
   const { sesion } = useApp();
@@ -42,7 +43,7 @@ function Inicio() {
 
 function BusquedaPermitida() {
   const { sesion } = useApp();
-  return ['admin', 'cooperativa'].includes(sesion?.rol) ? <Navigate to={inicioPorRol(sesion.rol)} replace /> : <Resultados />;
+  return ['admin', 'cooperativa', 'chofer'].includes(sesion?.rol) ? <Navigate to={inicioPorRol(sesion.rol)} replace /> : <Resultados />;
 }
 
 function Protegida({ roles, children }) {
@@ -69,7 +70,7 @@ function Protegida({ roles, children }) {
 }
 
 export default function ViajaYaRoutes() {
-  const { aviso, cargando, errorRed, reintentar, sesion } = useApp();
+  const { aviso, cargando, errorRed, reintentar } = useApp();
   const loc = useLocation();
 
   useEffect(() => {
@@ -95,15 +96,13 @@ export default function ViajaYaRoutes() {
   return (
     <>
       <MarcoPanel>
-      {!esPersonal(sesion?.rol) && ['/', '/buscar'].includes(loc.pathname) && <SelectorCooperativa />}
-
       <main key={loc.pathname} className="pagina">
         <Routes>
           <Route path="/reporte-operativo" element={<Protegida roles={["oficinista","cooperativa","admin"]}><ReporteOperativo /></Protegida>} />
           <Route path="/" element={<Inicio />} />
           <Route path="/ingresar" element={<Login />} />
           <Route path="/correo-local" element={<CorreoLocal />} />
-          <Route path="/perfil" element={<Protegida roles={["admin", "cooperativa", "oficinista", "usuario"]}><Perfil /></Protegida>} />
+          <Route path="/perfil" element={<Protegida roles={["admin", "cooperativa", "oficinista", "chofer", "usuario"]}><Perfil /></Protegida>} />
 
           <Route path="/buscar" element={<BusquedaPermitida />} />
           <Route path="/descuentos" element={<Protegida roles={["usuario"]}><Descuentos /></Protegida>} />
@@ -146,6 +145,8 @@ export default function ViajaYaRoutes() {
               </Protegida>
             }
           />
+
+          <Route path="/abordaje" element={<Protegida roles={["oficinista", "cooperativa", "admin", "chofer"]}><Abordaje /></Protegida>} />
 
           <Route
             path="/oficinista"
@@ -203,6 +204,8 @@ export default function ViajaYaRoutes() {
               </Protegida>
             }
           />
+
+          <Route path="/chofer" element={<Protegida roles={["chofer"]}><PanelChofer /></Protegida>} />
 
           <Route path="/acceso-denegado" element={<AccesoDenegado />} />
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { esCorreoValido } from './correo.validacion'
 
 const INICIAL = {
   nombres: '',
@@ -52,7 +53,7 @@ export default function RegistroForm({ onRegistrar, onVolver }) {
 
     if (
       datos.correo.trim().length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo.trim())
+      !esCorreoValido(datos.correo.trim())
     ) {
       nuevos.correo = 'Escribe un correo válido.'
     }

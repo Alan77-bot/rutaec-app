@@ -20,6 +20,7 @@ export interface Frecuencia {
   hora_salida: string;
   zona_horaria: string;
   activa: boolean;
+  puede_eliminar?: boolean;
   dias: number[];
 }
 
@@ -35,7 +36,7 @@ export interface Resolucion {
 
 export interface FrecuenciaEntrada {
   cooperativa_id?: string;
-  codigo: string;
+  codigo?: string;
   ruta_id: string;
   resolucion_id: string;
   hora_salida: string;
@@ -46,6 +47,10 @@ export interface FrecuenciaEntrada {
 export interface BusProgramable {
   id: string;
   cooperativa_id: string;
+  grupo_id: string;
+  grupo: string;
+  grupo_activo: boolean;
+  frecuencia_ids: string[];
   numero_unidad: string;
   placa: string;
   pisos: number;
@@ -86,8 +91,8 @@ export interface ProgramacionEntrada {
   desde: string;
   hasta: string;
   minutos_cierre: number;
-  fuente_normativa: string;
-  tarifas: TarifaTramoEntrada[];
+  fuente_normativa?: string;
+  tarifas?: TarifaTramoEntrada[];
 }
 
 export interface ResultadoProgramacion {

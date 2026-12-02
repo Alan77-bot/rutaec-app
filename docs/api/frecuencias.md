@@ -6,6 +6,10 @@ semana en que opera y la resolución que la respalda.
 Las respuestas de error tienen la forma `{ "error": "mensaje" }`.
 Los días usan la numeración ISO: 1 = lunes … 7 = domingo.
 
+CDCA-35: el campo de entrada `codigo` es ahora opcional y se ignora tanto en alta como en edición. PostgreSQL asigna `FRE-000001` y siguientes a nuevas altas; editar conserva el código almacenado. Los ejemplos legados de este documento siguen ilustrando los códigos históricos que no se renumeran. El listado agrega `puede_eliminar`, falso cuando tiene viajes; el servidor vuelve a verificar todas las referencias al eliminar.
+
+El gerente utiliza ahora la pantalla unificada **Rutas y frecuencias** y los endpoints compuestos de [rutas](rutas.md#servicio-compuesto-cc-01--cdca-34). Estos guardan recorrido y frecuencia en una misma transacción y consultan las frecuencias de la cooperativa de la sesión. Los endpoints de este documento conservan su contrato anterior para compatibilidad, incluido el listado público.
+
 ## Permisos
 
 | Endpoint | Acceso |
