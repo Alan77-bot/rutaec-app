@@ -50,6 +50,8 @@ export default function TabAsientos() {
   useEffect(() => {
     const c = new AbortController();
     setDatos(null);
+    setCategorias([]);
+    setCargando(false);
     setSeleccion(null);
     setAtributos(null);
     setError("");
@@ -61,6 +63,7 @@ export default function TabAsientos() {
       flota("/categorias", "GET", undefined, c.signal),
     ])
       .then(([d, cats]) => {
+        if (c.signal.aborted) return;
         setDatos(d);
         setAsientos(d.asientos);
         setPlanos(d.configuraciones || inferirPlano(d.bus, d.asientos));

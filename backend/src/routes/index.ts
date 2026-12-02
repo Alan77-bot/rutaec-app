@@ -1,4 +1,6 @@
 import planosRoutes from "../modules/buses/planos.routes.js";
+import categoriasRoutes from "../modules/buses/categorias.routes.js";
+import publicidadRoutes from "../modules/publicidad/publicidad.routes.js";
 import { Router } from "express";
 
 import usuariosRoutes from "../modules/usuarios/usuarios.routes.js";
@@ -23,12 +25,14 @@ import revisionesRoutes from "../modules/pagos/revisiones.routes.js";
 import incidenciasRoutes from "../modules/pagos/incidencias.routes.js";
 
 const router = Router();
+router.use("/flota", categoriasRoutes);
+router.use("/flota", planosRoutes);
+router.use("/publicidad", publicidadRoutes);
 
 router.use("/usuarios", usuariosRoutes);
 router.use("/cooperativas", cooperativasRoutes);
 router.use("/ventas", ventanillaRoutes);
 router.use("/buses", busesRoutes);
-router.use("/flota", planosRoutes);
 router.use("/pagos", cuentasPagoRoutes);
 router.use("/pagos", tarjetaDemoRoutes);
 router.use("/rutas", rutasRoutes);

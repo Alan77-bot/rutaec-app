@@ -21,20 +21,7 @@ CREATE TABLE IF NOT EXISTS rutaec.planos_viaje (
 -- Las columnas anteriores quedan NULL en asientos antiguos. No actualizar
 -- snapshots publicados ni inventar historia a partir del catálogo mutable.
 
-CREATE OR REPLACE FUNCTION rutaec.fijar_categoria_asiento_viaje() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE cat record;
-BEGIN
- SELECT c.nombre,c.color,c.condiciones,c.version INTO cat
- FROM rutaec.categorias_asiento c JOIN rutaec.viajes v ON v.cooperativa_id=c.cooperativa_id
- WHERE v.id=NEW.viaje_id AND c.codigo=NEW.categoria FOR SHARE OF c;
- IF NOT FOUND THEN RAISE EXCEPTION 'La categoría no pertenece a la cooperativa del viaje' USING ERRCODE='23514'; END IF;
- NEW.categoria_nombre:=cat.nombre; NEW.categoria_color:=cat.color;
- NEW.categoria_condiciones:=cat.condiciones; NEW.categoria_version:=cat.version;
- RETURN NEW;
-END $$;
-DROP TRIGGER IF EXISTS flota_categoria_congelada ON rutaec.asientos_viaje;
-CREATE TRIGGER flota_categoria_congelada BEFORE INSERT ON rutaec.asientos_viaje
- FOR EACH ROW EXECUTE FUNCTION rutaec.fijar_categoria_asiento_viaje();
+-- El trigger de categorías se conserva desde CDCA-27.
 
 -- Recuperación conservadora para viajes antiguos: únicamente geometría de sus
 -- propios asientos, sin copiar baños/escaleras de la plantilla actual del bus.
@@ -86,17 +73,5 @@ CREATE TRIGGER flota_plano_publicado AFTER INSERT OR UPDATE OF estado ON rutaec.
 
 -- El boleto utiliza asiento_snapshot; enriquecer la compra desde la copia del
 -- viaje y no desde el catálogo mutable. Los detalles anteriores quedan intactos.
-CREATE OR REPLACE FUNCTION rutaec.congelar_categoria_detalle() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE s record;
-BEGIN
- SELECT categoria_nombre,categoria_color,categoria_condiciones,categoria_version INTO s
- FROM rutaec.asientos_viaje WHERE viaje_id=NEW.viaje_id AND id=NEW.asiento_id;
- IF FOUND THEN NEW.asiento_snapshot:=COALESCE(NEW.asiento_snapshot,'{}'::jsonb)||jsonb_build_object(
-  'categoria_nombre',s.categoria_nombre,'categoria_color',s.categoria_color,
-  'categoria_condiciones',s.categoria_condiciones,'categoria_version',s.categoria_version); END IF;
- RETURN NEW;
-END $$;
-DROP TRIGGER IF EXISTS zz_flota_categoria_detalle ON rutaec.detalle_compra;
-CREATE TRIGGER zz_flota_categoria_detalle BEFORE INSERT ON rutaec.detalle_compra
- FOR EACH ROW EXECUTE FUNCTION rutaec.congelar_categoria_detalle();
+-- El snapshot de compra se conserva desde CDCA-27.
 COMMIT;
