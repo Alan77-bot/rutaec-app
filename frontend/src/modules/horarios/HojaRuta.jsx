@@ -5,6 +5,7 @@ import './HojaRuta.css'
 import AgendaBuses from './AgendaBuses'
 import Viajes from './Viajes'
 import PropuestaRotacion from './PropuestaRotacion'
+import ChoferViaje from './ChoferViaje'
 
 const fecha = (offset = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date(Date.now() + offset * 86400000))
 async function pedir(ruta, opciones = {}) { const r = await fetch(ruta, { credentials:'include', ...opciones }); const b = await r.json(); if (!r.ok) throw new Error(b.error || 'No se pudo consultar la planificación.'); return b.datos }
@@ -20,6 +21,7 @@ export default function HojaRuta() {
   const [error, setError] = useState(''), [version, setVersion] = useState(0), [modal, setModal] = useState(false), [manual, setManual] = useState(false)
   const [agendaAbierta, setAgendaAbierta] = useState(false)
   const [propuestaAbierta, setPropuestaAbierta] = useState(false)
+  const [viajeChofer, setViajeChofer] = useState(null)
   const [ocupado, setOcupado] = useState(false), [resultado, setResultado] = useState(null)
   const [form, setForm] = useState({ frecuencia_id:'', bus_ids:[], desde:fecha(1), hasta:fecha(7), minutos_cierre:'60' })
   useEffect(() => {
@@ -51,6 +53,7 @@ export default function HojaRuta() {
   }
   return <section>
     <h2>Hoja de ruta</h2><p>Consulta los buses asignados a cada frecuencia por grupo y fecha.</p>
+    {viajeChofer && <ChoferViaje key={viajeChofer} viajeId={viajeChofer} cerrar={() => setViajeChofer(null)} />}
     <div className="acciones"><button className="btn btn-claro" onClick={() => setAgendaAbierta(v => !v)}>{agendaAbierta ? 'Volver a la hoja de ruta' : 'Mantenimiento y descansos'}</button></div>
     {agendaAbierta ? <section className="panel"><AgendaBuses /><button className="btn btn-claro" onClick={() => {setAgendaAbierta(false);setVersion(v=>v+1)}}>Cerrar y actualizar hoja</button></section> : <>
     <div className="acciones hoja-filtros"><label>Grupo de buses<select value={grupoId} onChange={e=>{setGrupoId(e.target.value);setResultado(null);setForm({...form,frecuencia_id:'',bus_ids:[]})}}><option value="">Selecciona un grupo…</option>{grupos.map(g=><option key={g.id} value={g.id}>{g.nombre}{g.activo?'':' · Inactivo'}</option>)}</select></label><label>Desde<input type="date" value={desde} onChange={e=>setDesde(e.target.value)} /></label><label>Hasta<input type="date" min={desde} value={hasta} onChange={e=>setHasta(e.target.value)} /></label>
@@ -70,7 +73,7 @@ export default function HojaRuta() {
           {!datos.filas.length && <tr><td colSpan={datos.fechas.length+1}>No hay frecuencias autorizadas ni asignaciones. Configura las autorizaciones en Grupos de buses.</td></tr>}
           {datos.filas.map((fila,i)=><tr key={fila.id} className={fila.tipo==='FRECUENCIA'?'hoja-operativa':'hoja-no-operativa'}>
             <th scope="row"><strong>{fila.tipo==='FRECUENCIA'?`Frecuencia ${i+1}`:fila.nombre}</strong>{fila.tipo==='FRECUENCIA'&&<><span>{fila.ruta}</span><small>{fila.codigo} · {fila.salida}{fila.llegada&&` → ${fila.llegada}`}</small>{!fila.autorizada&&<small>Histórica · sin autorización actual</small>}{!fila.activa&&<small>Frecuencia inactiva</small>}</>}</th>
-            {datos.fechas.map(d=><td key={d}>{fila.celdas[d]?.length ? fila.celdas[d].map(a=><div className="hoja-bus" key={a.viaje_id||a.bus_id} title={a.detalle}><strong>Bus {a.unidad}</strong><small>{a.placa}</small>{a.salida&&<small>{a.salida} → {a.llegada}</small>}<small>{a.continua?'En tránsito':a.estado.replaceAll('_',' ').toLowerCase()}</small>{fila.tipo!=='FRECUENCIA'&&<small>{a.detalle}</small>}</div>) : <span className="hoja-vacia">{fila.tipo==='FRECUENCIA'?(fila.dias?.includes(new Date(d+'T12:00:00Z').getUTCDay()||7)?'Sin asignar':'No opera'):'—'}</span>}</td>)}
+            {datos.fechas.map(d=><td key={d}>{fila.celdas[d]?.length ? fila.celdas[d].map(a=><div className="hoja-bus" key={a.viaje_id||a.bus_id} title={a.detalle}><strong>Bus {a.unidad}</strong><small>{a.placa}</small>{a.salida&&<small>{a.salida} → {a.llegada}</small>}<small>{a.continua?'En tránsito':a.estado.replaceAll('_',' ').toLowerCase()}</small>{a.viaje_id && <button type="button" className="btn btn-claro" onClick={() => setViajeChofer(a.viaje_id)}>Asignar chofer</button>}{fila.tipo!=='FRECUENCIA'&&<small>{a.detalle}</small>}</div>) : <span className="hoja-vacia">{fila.tipo==='FRECUENCIA'?(fila.dias?.includes(new Date(d+'T12:00:00Z').getUTCDay()||7)?'Sin asignar':'No opera'):'—'}</span>}</td>)}
           </tr>)}
         </tbody></table>
       </div>

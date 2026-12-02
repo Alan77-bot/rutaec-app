@@ -1,0 +1,72 @@
+import { Link } from 'react-router-dom'
+import { useApp } from '../../context/AppContext'
+import { usePersonalizacion } from '../../context/PersonalizacionContext'
+import Icon from '../../components/Icon'
+import MisViajesChofer from './MisViajesChofer'
+import './PanelChofer.css'
+
+const ZONA = 'America/Guayaquil'
+
+function saludo(fecha = new Date()) {
+  const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: ZONA, hour: 'numeric', hour12: false }).format(fecha))
+  return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
+}
+
+const hoy = () => new Date().toLocaleDateString('es-EC', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long' })
+
+// CH-01 consulta las asignaciones efectivas; el escáner pertenece a CH-04.
+export default function PanelChofer() {
+  const { sesion } = useApp()
+  const { cooperativa } = usePersonalizacion()
+  const nombre = sesion?.nombre?.split(' ')[0] ?? ''
+  const fecha = hoy()
+
+  return (
+    <div className="pch">
+      <section className="pch-hero">
+        <div>
+          <span className="pch-etiqueta"><Icon n="bus" size={16} /> Personal del bus</span>
+          <h1>{saludo()}{nombre && `, ${nombre}`}</h1>
+          <p><span className="pch-capital">{fecha}</span>{cooperativa?.nombre && <> · {cooperativa.nombre}</>}</p>
+        </div>
+        <div className="pch-hero-icono" aria-hidden="true"><Icon n="ticket" size={44} /></div>
+      </section>
+
+      <div className="pch-rejilla">
+        <section className="pch-tarjeta pch-viajes" aria-labelledby="pch-viajes-titulo">
+          <header>
+            <span className="pch-icono"><Icon n="calendar" /></span>
+            <h2 id="pch-viajes-titulo">Tus viajes asignados</h2>
+          </header>
+          <MisViajesChofer key={`${sesion?.id}|${sesion?.coopId}`} />
+        </section>
+
+        <section className="pch-tarjeta" aria-labelledby="pch-cuenta-titulo">
+          <header>
+            <span className="pch-icono"><Icon n="user" /></span>
+            <h2 id="pch-cuenta-titulo">Tu cuenta</h2>
+          </header>
+          <dl className="pch-datos">
+            <div><dt>Nombre</dt><dd>{sesion?.nombre}</dd></div>
+            <div><dt>Correo</dt><dd>{sesion?.correo}</dd></div>
+            <div><dt>Cooperativa</dt><dd>{cooperativa?.nombre ?? '—'}</dd></div>
+          </dl>
+          <Link to="/perfil" className="btn btn-claro pch-boton"><Icon n="lock" size={18} /> Mi perfil y contraseña</Link>
+        </section>
+
+        <section className="pch-tarjeta" aria-labelledby="pch-pasos-titulo">
+          <header>
+            <span className="pch-icono"><Icon n="qr" /></span>
+            <h2 id="pch-pasos-titulo">Tu recorrido</h2>
+          </header>
+          <ol className="pch-pasos">
+            <li><b>1</b><span>Consulta las salidas asignadas en el rango de fechas.</span></li>
+            <li><b>2</b><span>Abre el recorrido para revisar sus paradas y horarios.</span></li>
+            <li><b>3</b><span>Si cambia tu unidad o asignación, consulta al gerente.</span></li>
+          </ol>
+          <p className="pch-nota"><Icon n="shield" size={16} /> Tu cuenta solo puede ver tus viajes y tu perfil.</p>
+        </section>
+      </div>
+    </div>
+  )
+}

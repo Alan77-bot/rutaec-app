@@ -47,6 +47,38 @@ describe('reservas HTTP e integridad por tramo', {skip:process.env.RUTAEC_TEST_D
     }
     if(servidor)await new Promise<void>((resolve,reject)=>servidor.close(e=>e?reject(e):resolve()));
   });
+  it('CDCA-50: ventanilla muestra tarifa con vigencia exacta en una salida futura',async()=>{
+    const agenda=await prisma.viajes.findUniqueOrThrow({where:{id:viajeId},include:{agenda_bus:true}});
+    const fecha=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil'}).format(agenda.agenda_bus.inicio);
+    const fechaServicio=new Date(fecha+'T00:00:00Z');
+    const ordenes=await prisma.paradas_viaje.findMany({where:{viaje_id:viajeId},orderBy:{orden:'asc'}});
+    const tarifas=await prisma.tarifas_viaje.findMany({where:{viaje_id:viajeId,categoria:'NORMAL',origen_orden:ordenes[0].orden,destino_orden:ordenes.at(-1)!.orden}});
+    assert.ok(tarifas.length);
+    const consultar=()=>fetch(base+'/api/ventas/salidas?'+new URLSearchParams({fecha}),{headers:{Cookie:oficina.cookie}});
+    // Crear un viaje sintético nuevo; nunca editar tarifas de un publicado.
+    const prueba=await prisma.$transaction(async tx=>{
+      const placa='QA-'+randomBytes(3).toString('hex').toUpperCase(),unidad=randomBytes(5).toString('hex');
+      const [bus]=await tx.$queryRaw<{id:string}[]>`INSERT INTO rutaec.buses(cooperativa_id,grupo_id,placa,numero_unidad,color,marca_chasis,marca_carroceria,pisos,capacidad) SELECT cooperativa_id,grupo_id,${placa},${unidad},'Blanco','QA','QA',1,2 FROM rutaec.buses WHERE id=${agenda.bus_id}::uuid RETURNING id`;
+      await tx.$executeRaw`INSERT INTO rutaec.asientos_bus(bus_id,numero,piso,fila,columna,categoria) VALUES(${bus.id}::uuid,'1',1,1,1,'NORMAL'),(${bus.id}::uuid,'2',1,1,2,'NORMAL')`;
+      const [a]=await tx.$queryRaw<{id:string}[]>`INSERT INTO rutaec.agenda_bus(cooperativa_id,bus_id,tipo,inicio,fin) VALUES(${coopId}::uuid,${bus.id}::uuid,'VIAJE',${agenda.agenda_bus.inicio},${agenda.agenda_bus.fin}) RETURNING id`;
+      const v=await tx.viajes.create({data:{cooperativa_id:coopId,bus_id:bus.id,hoja_ruta_id:agenda.hoja_ruta_id,frecuencia_id:agenda.frecuencia_id,ruta_id:agenda.ruta_id,agenda_id:a.id,estado:'BORRADOR',cierre_ventas:agenda.cierre_ventas}});
+      await tx.$executeRaw`INSERT INTO rutaec.paradas_viaje(viaje_id,orden,terminal_id,nombre_snapshot,llegada,salida,permite_subida,permite_bajada) SELECT ${v.id}::uuid,orden,terminal_id,nombre_snapshot,llegada,salida,permite_subida,permite_bajada FROM rutaec.paradas_viaje WHERE viaje_id=${viajeId}::uuid`;
+      await tx.$executeRaw`INSERT INTO rutaec.asientos_viaje(viaje_id,numero,piso,fila,columna,categoria,accesible,preferencial) SELECT ${v.id}::uuid,numero,piso,fila,columna,categoria,accesible,preferencial FROM rutaec.asientos_bus WHERE bus_id=${bus.id}::uuid`;
+      await tx.$executeRaw`INSERT INTO rutaec.tarifas_viaje(viaje_id,origen_orden,destino_orden,categoria,importe,fuente_normativa,vigente_desde,vigente_hasta) SELECT ${v.id}::uuid,origen_orden,destino_orden,categoria,importe,fuente_normativa,${fechaServicio}::date,${fechaServicio}::date FROM rutaec.tarifas_viaje WHERE viaje_id=${viajeId}::uuid AND categoria='NORMAL'`;
+      await tx.viajes.update({where:{id:v.id},data:{estado:'PUBLICADO'}});
+      return {viaje:v.id,agenda:a.id};
+    });
+    try {
+      const r=await consultar();assert.equal(r.status,200);
+      const filas=(await r.json()).datos;
+      const salida=filas.find((v:{viaje_id:string})=>v.viaje_id===prueba.viaje);assert.ok(salida);
+      assert.equal(Number(salida.precio_desde),Math.min(...tarifas.map(t=>Number(t.importe))));
+      assert.equal((await fetch(base+'/api/ventas/salidas',{headers:{Cookie:cliente.cookie}})).status,403);
+    } finally {
+      await prisma.viajes.update({where:{id:prueba.viaje},data:{estado:'CANCELADO',motivo_cancelacion:'Fin QA CDCA-50'}});
+      await prisma.agenda_bus.update({where:{id:prueba.agenda},data:{activa:false}});
+    }
+  });
   it('crea y consulta una reserva de cinco minutos sin renovar el plazo',async()=>{
     const r=await crear();assert.equal(r.status,201,JSON.stringify(r.b));assert.equal(r.b.datos.estado,'RESERVADA');
     const c=r.b.datos;assert.equal(new Date(c.vence_en).getTime()-new Date(c.reservada_en).getTime(),300000);assert.equal(c.detalle_compra.length,1);

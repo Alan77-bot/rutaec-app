@@ -2,10 +2,12 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import Icon from '../components/Icon'
+import Destacadas from '../modules/publicidad/Destacadas'
 import Reveal, { Contador } from '../components/Reveal'
 import CoopLogo from '../components/CoopLogo'
 import { usePersonalizacion } from '../context/PersonalizacionContext'
 import { addDays, hoy } from '../data/fechas'
+import FiltroCooperativa from '../components/FiltroCooperativa'
 
 const DESTINOS = [
   { ciudad: 'Latacunga', foto: '/img/latacunga.png', nota: 'Puerta al Cotopaxi' },
@@ -143,6 +145,7 @@ export default function Home() {
             <span><Icon n="users" size={14} /> Pasajeros</span>
             <input type="number" min="1" max="6" value={n} onChange={(e) => setN(e.target.value)} />
           </label>
+          <FiltroCooperativa conIcono />
           <button className="btn btn-acento btn-lg" type="submit" disabled={cargando||!origen||!destino||origen===destino}><Icon n="search" size={18} /> Buscar</button>
         </form>
       </div>
@@ -175,6 +178,8 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
+
+      <Destacadas fecha={fecha} pasajeros={n} cooperativas={cooperativas} />
 
       <section className="seccion crema">
         <div className="contenedor">

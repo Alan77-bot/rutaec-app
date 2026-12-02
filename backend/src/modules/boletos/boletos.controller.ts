@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { generarPdfBoleto } from "./boletos.pdf.js";
 import { qrComoPng } from "./boletos.qr.js";
-import { verificarQr } from "./boletos.verificacion.js";
+import { confirmarAbordaje, verificarQr, viajesParaAbordar } from "./boletos.verificacion.js";
 import {
   buscarBoletoConPermiso,
   ErrorBoleto,
@@ -80,5 +80,22 @@ export async function verificarBoleto(req: Request, res: Response): Promise<void
     res.status(200).json({ datos: resultado });
   } catch (error) {
     responderError(res, error, "verificar QR");
+  }
+}
+
+export async function abordarBoleto(req: Request, res: Response): Promise<void> {
+  try {
+    const resultado = await confirmarAbordaje(req.body?.codigo, sesionDe(res), req.body?.viajeId);
+    res.status(200).json({ datos: resultado });
+  } catch (error) {
+    responderError(res, error, "registrar abordaje");
+  }
+}
+
+export async function viajesAbordaje(_req: Request, res: Response): Promise<void> {
+  try {
+    res.status(200).json({ datos: await viajesParaAbordar(sesionDe(res)) });
+  } catch (error) {
+    responderError(res, error, "listar viajes de abordaje");
   }
 }
