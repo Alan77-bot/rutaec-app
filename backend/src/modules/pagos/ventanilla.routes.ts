@@ -31,7 +31,9 @@ router.get('/salidas',async(req,res)=>{
   const datos=await prisma.$queryRaw`SELECT v.id AS viaje_id, a.inicio AS salida, r.nombre AS ruta,
     (SELECT ci.nombre FROM rutaec.paradas_viaje p JOIN rutaec.terminales t ON t.id=p.terminal_id JOIN rutaec.ciudades ci ON ci.id=t.ciudad_id WHERE p.viaje_id=v.id ORDER BY p.orden LIMIT 1) AS origen_ciudad,
     (SELECT ci.nombre FROM rutaec.paradas_viaje p JOIN rutaec.terminales t ON t.id=p.terminal_id JOIN rutaec.ciudades ci ON ci.id=t.ciudad_id WHERE p.viaje_id=v.id ORDER BY p.orden DESC LIMIT 1) AS destino_ciudad,
-    (SELECT COALESCE(min(capacidad_vendible-vendidos-retenidos),0)::int FROM rutaec.v_ocupacion_tramos WHERE viaje_id=v.id) AS cupos_disponibles
+    (SELECT COALESCE(min(capacidad_vendible-vendidos-retenidos),0)::int FROM rutaec.v_ocupacion_tramos WHERE viaje_id=v.id) AS cupos_disponibles,
+    (SELECT min(t.importe)::text FROM rutaec.tarifas_viaje t WHERE t.viaje_id=v.id AND t.vigente_desde<=(a.inicio AT TIME ZONE 'America/Guayaquil')::date AND (t.vigente_hasta IS NULL OR t.vigente_hasta>=(a.inicio AT TIME ZONE 'America/Guayaquil')::date)
+      AND t.origen_orden=(SELECT min(orden) FROM rutaec.paradas_viaje WHERE viaje_id=v.id) AND t.destino_orden=(SELECT max(orden) FROM rutaec.paradas_viaje WHERE viaje_id=v.id)) AS precio_desde
     FROM rutaec.viajes v JOIN rutaec.agenda_bus a ON a.id=v.agenda_id JOIN rutaec.rutas r ON r.id=v.ruta_id JOIN rutaec.frecuencias f ON f.id=v.frecuencia_id JOIN rutaec.cooperativas c ON c.id=v.cooperativa_id
     WHERE v.cooperativa_id=${coop}::uuid AND v.estado='PUBLICADO' AND v.cierre_ventas>clock_timestamp() AND f.activa AND c.activa
       AND (${fecha}='' OR (a.inicio AT TIME ZONE 'America/Guayaquil')::date::text=${fecha})
