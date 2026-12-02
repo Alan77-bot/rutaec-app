@@ -5,6 +5,12 @@ import CoopLogo from "../../components/CoopLogo";
 import MapaAsientos from "./MapaAsientos";
 import { useDisponibilidad } from "./useDisponibilidad";
 import {
+  MAXIMO_PASAJEROS,
+  ajustarSeleccion,
+  armarPasajeros,
+  leerCantidad,
+} from "./compra.pasajeros";
+import {
   ESTILO_ACCESIBLE,
   ESTILO_PREFERENCIAL,
   ESTILO_RETENIDO,
@@ -40,7 +46,7 @@ export default function Compra() {
   const origen = q.get("origen") || "";
   const destino = q.get("destino") || "";
   const fecha = q.get("fecha") || "";
-  const n = Math.max(1, Number(q.get("n")) || 1);
+  const n = leerCantidad(q.get("n"));
   const ventanilla = sesion?.rol === "oficinista";
   const volver = urlResultados({
     origen,
@@ -94,6 +100,8 @@ export default function Compra() {
     useDisponibilidad({ viajeId, origen, destino }, { alActualizar });
 
   const [pasajeros, setPasajeros] = useState([]);
+  // Lo escrito en la confirmación se conserva si la persona vuelve un paso atrás (CC-12).
+  const [datosReserva, setDatosReserva] = useState(null);
   const cooperativaViaje = disponibilidad?.viaje?.coop?.id;
   useEffect(() => {
     if (
@@ -188,6 +196,17 @@ export default function Compra() {
     );
   };
 
+  // Corrige la cantidad sin volver a buscar: al bajarla se conservan los primeros asientos.
+  const cambiarCantidad = (valor) => {
+    const nueva = leerCantidad(valor)
+    if (nueva === n) return
+    if (elegidos.length > nueva) avisar(`Quitamos ${elegidos.length - nueva} asiento${elegidos.length - nueva > 1 ? 's' : ''} para que coincida con ${nueva} pasajero${nueva > 1 ? 's' : ''}.`)
+    setElegidos((actuales) => ajustarSeleccion(actuales, nueva))
+    const parametros = new URLSearchParams(q)
+    parametros.set('n', String(nueva))
+    setQ(parametros, { replace: true })
+  }
+
   const clickAsiento = (a) => {
     setElegidos((actuales) => {
       if (actuales.includes(a.id)) return actuales.filter((x) => x !== a.id);
@@ -223,8 +242,9 @@ export default function Compra() {
       // Si alguno ya no esta libre, el refresco ya lo quito de la seleccion y aviso.
       if (!elegidos.every((id) => frescos.get(id)?.estado === "LIBRE")) return;
 
-      setPasajeros(
-        elegidos.map((id, i) => {
+      // Se conservan los datos ya escritos para los asientos que siguen elegidos.
+      setPasajeros((previos) =>
+        armarPasajeros(elegidos, previos, (id, i) => {
           const a = frescos.get(id);
           return {
             nombre:
@@ -345,6 +365,12 @@ export default function Compra() {
               <h3>
                 Elige {n} asiento{n > 1 ? "s" : ""}
               </h3>
+              <div className="cantidad-pasajeros" role="group" aria-label="Cantidad de pasajeros" style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '0 0 14px' }}>
+                <span>Pasajeros</span>
+                <button type="button" className="btn btn-claro" onClick={() => cambiarCantidad(n - 1)} disabled={n <= 1} aria-label="Quitar un pasajero">−</button>
+                <b aria-live="polite" style={{ minWidth: 24, textAlign: 'center' }}>{n}</b>
+                <button type="button" className="btn btn-claro" onClick={() => cambiarCantidad(n + 1)} disabled={n >= MAXIMO_PASAJEROS} aria-label="Agregar un pasajero">+</button>
+              </div>
               {(subidas.length > 1 || bajadas.length > 1) && (
                 <div className="ruta-sel" style={{ marginBottom: 14 }}>
                   <select
@@ -559,6 +585,12 @@ export default function Compra() {
               origen={origen}
               destino={destino}
               cooperativaId={coop.id}
+              cantidad={n}
+              datosPrevios={datosReserva}
+              onVolver={(datos) => {
+                setDatosReserva(datos);
+                setPaso(1);
+              }}
             />
           )}
         </section>
