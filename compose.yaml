@@ -23,6 +23,8 @@ services:
       - ./database/init/rutaec_tarifas_frecuencia.sql:/docker-entrypoint-initdb.d/08-rutaec-tarifas-frecuencia.sql:ro
       - ./database/init/rutaec_programaciones.sql:/docker-entrypoint-initdb.d/09-rutaec-programaciones.sql:ro
       - ./database/init/rutaec_rol_chofer.sql:/docker-entrypoint-initdb.d/10-rutaec-rol-chofer.sql:ro
+      - ./database/init/rutaec_personal_bus.sql:/docker-entrypoint-initdb.d/11-rutaec-personal-bus.sql:ro
+      - ./database/init/rutaec_viajes_chofer.sql:/docker-entrypoint-initdb.d/12-rutaec-viajes-chofer.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s

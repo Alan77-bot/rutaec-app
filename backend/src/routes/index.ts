@@ -27,6 +27,7 @@ import administracionRoutes from "../modules/administracion/administracion.route
 import revisionesRoutes from "../modules/pagos/revisiones.routes.js";
 import incidenciasRoutes from "../modules/pagos/incidencias.routes.js";
 import choferesRoutes from "../modules/choferes/choferes.routes.js";
+import choferViajesRoutes from "../modules/horarios/chofer-viajes.routes.js";
 import destacadasRoutes from "../modules/publicidad/destacadas.routes.js";
 
 const router = Router();
@@ -57,6 +58,7 @@ router.use("/pagos", pagosRoutes);
 router.use("/administracion", administracionRoutes);
 router.use("/oficinistas", oficinistasRoutes);
 router.use("/choferes", choferesRoutes);
+router.use("/chofer", choferViajesRoutes);
 router.use("/gerentes", gerentesRoutes);
 router.use("/administracion/usuarios", usuariosAdminRoutes);
 
