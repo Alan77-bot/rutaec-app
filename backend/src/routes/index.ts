@@ -20,12 +20,14 @@ import tarjetaDemoRoutes from "../modules/pagos/tarjeta.demo.routes.js";
 import administracionRoutes from "../modules/administracion/administracion.routes.js";
 import revisionesRoutes from "../modules/pagos/revisiones.routes.js";
 import incidenciasRoutes from "../modules/pagos/incidencias.routes.js";
+import destacadasRoutes from "../modules/publicidad/destacadas.routes.js";
 
 const router = Router();
 
 router.use("/usuarios", usuariosRoutes);
 router.use("/cooperativas", cooperativasRoutes);
 router.use("/ventas", ventanillaRoutes);
+router.use("/publicidad", destacadasRoutes);
 router.use("/buses", busesRoutes);
 router.use("/pagos", cuentasPagoRoutes);
 router.use("/pagos", tarjetaDemoRoutes);
