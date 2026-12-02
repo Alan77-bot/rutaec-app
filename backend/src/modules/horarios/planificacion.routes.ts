@@ -8,6 +8,7 @@ import { ErrorHorarios } from './horarios.service.js';
 import { listarBuses, listarViajes, programarViajes } from './horarios.viajes.js';
 import { consultarMatriz, rangoMatriz } from './matriz.service.js';
 import { proponerRotacion } from './rotacion.service.js';
+import { consultarProgramacion, guardarProgramacion, listarProgramaciones, publicarProgramacion } from './programaciones.service.js';
 
 const router = Router();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,6 +37,31 @@ router.get('/planificacion', async (req, res) => {
     prisma.agenda_bus.findMany({ where: { cooperativa_id: coop, activa: true, tipo: { in: ['DESCANSO','MANTENIMIENTO'] }, inicio: { lte: fin }, fin: { gte: inicio } }, select: { id:true,bus_id:true,tipo:true,inicio:true,fin:true,motivo:true } }),
   ]);
   res.json({ datos: { buses, viajes, agenda } });
+});
+router.get('/planificacion/programaciones',async(req,res)=>{
+  const coop=res.locals.sesion.coopId;
+  if(!coop) throw new ErrorHorarios(403,'Cooperativa no asignada.');
+  res.json({datos:await listarProgramaciones(coop,String(req.query.grupo_id??''))});
+});
+router.get('/planificacion/programaciones/:id',async(req,res)=>{
+  const coop=res.locals.sesion.coopId;
+  if(!coop) throw new ErrorHorarios(403,'Cooperativa no asignada.');
+  res.json({datos:await consultarProgramacion(coop,String(req.params.id))});
+});
+router.post('/planificacion/programaciones',async(req,res)=>{
+  const s=res.locals.sesion;
+  if(!s.coopId) throw new ErrorHorarios(403,'Cooperativa no asignada.');
+  res.status(201).json({datos:await guardarProgramacion(s.coopId,s.id,req.body??{})});
+});
+router.put('/planificacion/programaciones/:id',async(req,res)=>{
+  const s=res.locals.sesion;
+  if(!s.coopId) throw new ErrorHorarios(403,'Cooperativa no asignada.');
+  res.json({datos:await guardarProgramacion(s.coopId,s.id,req.body??{},String(req.params.id))});
+});
+router.post('/planificacion/programaciones/:id/publicar',async(req,res)=>{
+  const s=res.locals.sesion;
+  if(!s.coopId) throw new ErrorHorarios(403,'Cooperativa no asignada.');
+  res.json({datos:await publicarProgramacion(s.coopId,s.id,String(req.params.id),req.body??{})});
 });
 router.post('/planificacion/propuesta',async(req,res)=>{
   const coop=res.locals.sesion.coopId;
@@ -71,5 +97,10 @@ router.post('/planificacion/rotar', async (req,res) => {
   }
   res.status(creados.length ? 201 : 200).json({ mensaje: `Se programaron ${creados.length} viajes con rotación de buses.`, datos: { creados,omitidos } });
 });
-router.use('/planificacion', (e: unknown, _req: import('express').Request, res: import('express').Response, _next: import('express').NextFunction) => { if (!(e instanceof ErrorHorarios)) console.error('[planificacion]',e); res.status(e instanceof ErrorHorarios ? e.estado : 500).json({error:e instanceof ErrorHorarios ? e.message : 'No se pudo completar la planificación.'}); });
+router.use('/planificacion', (e: unknown, _req: import('express').Request, res: import('express').Response, _next: import('express').NextFunction) => {
+  if(e instanceof ErrorHorarios) {res.status(e.estado).json({error:e.message});return;}
+  const codigo=(e as {code?:string;meta?:{code?:string}})?.code,sql=(e as {meta?:{code?:string}})?.meta?.code;
+  if(codigo==='P2034'||codigo==='P2002'||sql==='40001'||sql==='23505'||sql==='23P01'||sql==='40P01') {res.status(409).json({error:'La programación o disponibilidad cambió, o ya existe ese grupo y rango. Recupera el registro y revisa antes de reintentar. No se publicó parcialmente.'});return;}
+  console.error('[planificacion]',e);res.status(500).json({error:'No se pudo completar la planificación. No se publicó parcialmente.'});
+});
 export default router;

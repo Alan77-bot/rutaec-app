@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
 import { ErrorHorarios } from './horarios.service.js';
 import { rangoMatriz } from './matriz.service.js';
@@ -45,10 +46,10 @@ export function patronDiagonal(fechas:string[],buses:string[],frecuencias:string
   })));
 }
 
-export async function proponerRotacion(coop:string,cuerpo:unknown) {
+export async function proponerRotacion(coop:string,cuerpo:unknown,db?:Prisma.TransactionClient) {
   const b=validar(cuerpo),fechas=rangoMatriz(b.desde,b.hasta);
   // Snapshot consistente de lecturas. No crea hojas, agenda, viajes ni borradores.
-  const snapshot=await prisma.$transaction(async tx=>{
+  const leer=async(tx:Prisma.TransactionClient)=>{
     const grupo=await tx.grupos_buses.findFirst({where:{id:b.grupo_id,cooperativa_id:coop},include:{
       grupos_frecuencias:{orderBy:{frecuencia_id:'asc'},include:{frecuencias:{include:{dias_frecuencia:{orderBy:{dia_iso:'asc'}},resoluciones:true,tarifa_configuracion:true,rutas:{include:{paradas_ruta:{orderBy:{orden:'asc'}}}}}}}},
       buses:{orderBy:{id:'asc'},include:{asientos_bus:{where:{activo:true},orderBy:{id:'asc'}}}},
@@ -64,7 +65,8 @@ export async function proponerRotacion(coop:string,cuerpo:unknown) {
     const existentes=await tx.viajes.findMany({where:{cooperativa_id:coop,frecuencia_id:{in:b.frecuencia_ids},estado:{not:'CANCELADO'},agenda_bus:{inicio:{gte:inicio,lt:fin}}},select:{id:true,frecuencia_id:true,agenda_bus:{select:{inicio:true}}},orderBy:{id:'asc'}});
     const categorias=await tx.categorias_asiento.findMany({where:{cooperativa_id:coop,activa:true},orderBy:{codigo:'asc'}});
     return {grupo,agenda,existentes,categorias};
-  },{isolationLevel:'RepeatableRead'});
+  };
+  const snapshot=db?await leer(db):await prisma.$transaction(leer,{isolationLevel:'RepeatableRead'});
   const {grupo,agenda,existentes,categorias}=snapshot;
   const {version:_version,sustituciones:_sustituciones,...base}=b;
   const version=createHash('sha256').update(JSON.stringify({base,snapshot})).digest('hex');

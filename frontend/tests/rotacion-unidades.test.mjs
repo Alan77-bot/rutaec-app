@@ -39,3 +39,17 @@ test('editar una tarjeta usa fecha y posición de negocio, no el índice de la f
   assert.ok(texto(tree).includes('07:00'), 'la hora se presenta en Ecuador')
   assert.ok(!nodes(tree).some(n => n.type === 'button' && texto(n) === 'Publicar'))
 })
+
+test('una programación publicada conserva su identidad y no permite sustituir buses', () => {
+  let ediciones = 0
+  const cambiados = buses.map(b => ({ ...b, numero_unidad: '999', placa: 'CAMBIO' }))
+  const tree = Matriz({ respuesta, buses: cambiados, seleccionados: ['b40', 'b41'], ocupado: false, publicada: true, viajes: [{ fecha: fechas[0], posicion: 0, viaje_id: 'viaje-publicado' }], editar: () => { ediciones++ } })
+  const botones = nodes(tree).filter(n => n.type === 'button')
+  assert.ok(botones.every(b => b.props.disabled))
+  botones[0].props.onClick()
+  assert.equal(ediciones, 0)
+  assert.ok(texto(tree).includes('Unidad #40'))
+  assert.ok(!texto(tree).includes('Unidad #999'))
+  assert.ok(texto(tree).includes('viaje-publicado'))
+  assert.ok(!texto(tree).includes('Sustituir bus'))
+})
