@@ -4,6 +4,7 @@ import Dialogo from '../../components/ui/Dialogo'
 import './HojaRuta.css'
 import AgendaBuses from './AgendaBuses'
 import Viajes from './Viajes'
+import PropuestaRotacion from './PropuestaRotacion'
 
 const fecha = (offset = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date(Date.now() + offset * 86400000))
 async function pedir(ruta, opciones = {}) { const r = await fetch(ruta, { credentials:'include', ...opciones }); const b = await r.json(); if (!r.ok) throw new Error(b.error || 'No se pudo consultar la planificación.'); return b.datos }
@@ -18,6 +19,7 @@ export default function HojaRuta() {
   const frecuencias = datos?.filas.filter(f => f.tipo === 'FRECUENCIA' && f.autorizada && f.activa) || []
   const [error, setError] = useState(''), [version, setVersion] = useState(0), [modal, setModal] = useState(false), [manual, setManual] = useState(false)
   const [agendaAbierta, setAgendaAbierta] = useState(false)
+  const [propuestaAbierta, setPropuestaAbierta] = useState(false)
   const [ocupado, setOcupado] = useState(false), [resultado, setResultado] = useState(null)
   const [form, setForm] = useState({ frecuencia_id:'', bus_ids:[], desde:fecha(1), hasta:fecha(7), minutos_cierre:'60' })
   useEffect(() => {
@@ -52,7 +54,7 @@ export default function HojaRuta() {
     <div className="acciones"><button className="btn btn-claro" onClick={() => setAgendaAbierta(v => !v)}>{agendaAbierta ? 'Volver a la hoja de ruta' : 'Mantenimiento y descansos'}</button></div>
     {agendaAbierta ? <section className="panel"><AgendaBuses /><button className="btn btn-claro" onClick={() => {setAgendaAbierta(false);setVersion(v=>v+1)}}>Cerrar y actualizar hoja</button></section> : <>
     <div className="acciones hoja-filtros"><label>Grupo de buses<select value={grupoId} onChange={e=>{setGrupoId(e.target.value);setResultado(null);setForm({...form,frecuencia_id:'',bus_ids:[]})}}><option value="">Selecciona un grupo…</option>{grupos.map(g=><option key={g.id} value={g.id}>{g.nombre}{g.activo?'':' · Inactivo'}</option>)}</select></label><label>Desde<input type="date" value={desde} onChange={e=>setDesde(e.target.value)} /></label><label>Hasta<input type="date" min={desde} value={hasta} onChange={e=>setHasta(e.target.value)} /></label>
-      <button className="btn btn-claro" disabled={!grupoId||cargando} onClick={()=>setVersion(v=>v+1)}>Actualizar hoja</button><button className="btn btn-oscuro" disabled={!datos?.grupo.activo||!frecuencias.length} onClick={()=>{setError('');setModal(true)}}>Generar con rotación</button><button className="btn btn-claro" onClick={()=>setManual(v=>!v)}>{manual?'Ocultar programación':'Programación manual'}</button>
+      <button className="btn btn-claro" disabled={!grupoId||cargando} onClick={()=>setVersion(v=>v+1)}>Actualizar hoja</button><button className="btn btn-oscuro" disabled={!datos?.grupo.activo||!frecuencias.length} onClick={()=>setPropuestaAbierta(v=>!v)}>{propuestaAbierta?'Ocultar propuesta':'Proponer rotación diagonal'}</button><button className="btn btn-claro" disabled={!datos?.grupo.activo||!frecuencias.length} onClick={()=>{setError('');setModal(true)}}>Publicar una frecuencia</button><button className="btn btn-claro" onClick={()=>setManual(v=>!v)}>{manual?'Ocultar programación':'Programación manual'}</button>
     </div>
     <p className="hoja-ayuda">Rango de 1 a 31 días · Hora de Ecuador continental. Consultar esta hoja no publica viajes.</p>
     {errorGrupos && <p role="alert">{errorGrupos} <button className="btn btn-claro" onClick={()=>setReintento(v=>v+1)}>Reintentar grupos</button></p>}
@@ -61,6 +63,7 @@ export default function HojaRuta() {
     {!grupoId && <div className="panel">Selecciona un grupo para consultar sus frecuencias y buses.</div>}
     {cargando && <p role="status">Cargando asignaciones…</p>}
     {datos && <>
+      {propuestaAbierta&&<PropuestaRotacion key={`${grupoId}|${desde}|${hasta}|${version}`} datos={datos} desde={desde} hasta={hasta} cerrar={()=>setPropuestaAbierta(false)}/>}
       <div className="hoja-resumen"><strong>{datos.grupo.nombre}</strong><span>{datos.total_buses} buses · {datos.fechas.length} días</span></div>
       <div className="hoja-matriz" role="region" aria-label="Asignación de buses por frecuencia y fecha" tabIndex={0}>
         <table><caption>{datos.grupo.nombre} · {desde} al {hasta}</caption><thead><tr><th scope="col">Posición / frecuencia</th>{datos.fechas.map(d=><th scope="col" key={d}>{new Intl.DateTimeFormat('es-EC',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}<small>{new Intl.DateTimeFormat('es-EC',{weekday:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))}</small></th>)}</tr></thead><tbody>

@@ -19,4 +19,11 @@
 .hoja-vacia { color: #65768a; font-size: .85rem; }
 .hoja-leyenda { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; }
 .hoja-leyenda p { margin: 4px 0; max-width: 360px; }
+.rotacion-propuesta { margin: 20px 0; padding: 20px; border: 1px solid #dbe3ec; border-radius: 14px; background: white; }
+.rotacion-listas { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); gap: 16px; margin-top: 16px; }
+.rotacion-orden { padding-left: 24px; }
+.rotacion-orden li { margin: 8px 0; }
+.rotacion-orden li span { display: block; margin-bottom: 6px; }
+.rotacion-orden button { padding: 6px 12px; margin-right: 4px; }
+.rotacion-conflicto { background: #fff3eb; border-color: #b84413; }
 @media(max-width: 640px) { .hoja-matriz tbody th { min-width: 175px; max-width: 190px; } .hoja-filtros label { width: 100%; } }
