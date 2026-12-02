@@ -27,6 +27,10 @@ services:
       - ./database/init/rutaec_rol_chofer.sql:/docker-entrypoint-initdb.d/90-rutaec-rol-chofer.sql:ro
       - ./database/init/rutaec_personal_bus.sql:/docker-entrypoint-initdb.d/91-rutaec-personal-bus.sql:ro
       - ./database/init/rutaec_viajes_chofer.sql:/docker-entrypoint-initdb.d/92-rutaec-viajes-chofer.sql:ro
+      - ./database/init/rutaec_planos_bus.sql:/docker-entrypoint-initdb.d/93-rutaec-planos-bus.sql:ro
+      - ./database/init/rutaec_flota_historial.sql:/docker-entrypoint-initdb.d/94-rutaec-flota-historial.sql:ro
+      - ./database/init/rutaec_numeracion_bus.sql:/docker-entrypoint-initdb.d/95-rutaec-numeracion-bus.sql:ro
+      - ./database/init/rutaec_valoraciones.sql:/docker-entrypoint-initdb.d/96-rutaec-valoraciones.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
