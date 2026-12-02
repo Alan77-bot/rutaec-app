@@ -13,8 +13,8 @@ Implementador Jostin; QA independiente prevista Dario Joel. Rama `feature/CDCA-3
 1. Gerente → Hoja de ruta → seleccionar grupo → **Proponer rotación diagonal**.
 2. Ordenar frecuencias y buses mediante las flechas. Quitar/agregar elementos antes de calcular. Se requieren de 1 a 50 frecuencias y buses distintos, al menos tantos buses como frecuencias. Los buses sobrantes crean posiciones de parada.
 3. Seleccionar un intervalo de 1 a 31 días desde hoy y el cierre de ventas. Pulsar **Calcular propuesta** no publica ni guarda viajes.
-4. Revisar conflictos. Cada celda incompatible muestra «Sin asignar», el bus previsto y motivos. No se mueve silenciosamente otro bus.
-5. **Sustituir bus** permite seleccionar un bus del mismo grupo con motivo de 5 a 300 caracteres. El servidor vuelve a validar toda la propuesta y rechaza sustituciones conflictivas o con datos base desactualizados. Para mantener intactas las demás celdas, usar un bus de reserva fuera del orden inicial; no se hacen intercambios automáticos.
+4. Revisar la propuesta con **unidades en filas y fechas en columnas**, igual que la hoja publicada. Las tarjetas muestran recorrido, resolución, salida y llegada; las paradas propuestas son amarillas y los conflictos rojos con sus motivos. Una parada propuesta no equivale a un descanso registrado. No se mueve silenciosamente otro bus.
+5. Seleccionar la tarjeta o **Sustituir bus** permite elegir un bus del mismo grupo con motivo de 5 a 300 caracteres. Se conserva la fecha y posición originales del motor aunque cambie la fila visual. El bus de reserva aparece como otra unidad y el desplazado queda sin turno en esa propuesta; no se inventa un turno para rellenarlo. El servidor vuelve a validar toda la propuesta y rechaza sustituciones conflictivas o con datos base desactualizados. Para mantener intactas las demás celdas, usar un bus de reserva fuera del orden inicial; no se hacen intercambios automáticos.
 6. Cerrar descarta la propuesta en memoria. Guardado, edición compartida y publicación final son CC-07. El botón separado **Publicar una frecuencia** conserva la funcionalidad anterior y sí publica; no corresponde a esta propuesta diagonal.
 
 ## Patrón
@@ -46,6 +46,6 @@ Validaciones de la propuesta: grupo activo, frecuencias autorizadas, estado del 
 
 ## Verificación, entrega y reversión
 
-TypeScript backend, lint y compilación frontend completados. No se ejecutaron pruebas funcionales ni visuales por indicación del usuario. QA debe ejecutar T1 a T7 del Registro ACS: seis días del ejemplo, paradas sin escrituras, conflictos, sustitución válida/inválida, noche y solapamientos, versión y determinismo. La prueba de edición concurrente de un borrador compartido deberá realizarse con CC-07.
+Verificación local del 02/12/2026: pruebas del patrón de seis buses/seis días y cuatro buses/cinco días; pruebas de agrupación sin mutación, sustituciones que conservan posición, reservas y duplicados conflictivos, y selección de la tarjeta correcta. TypeScript backend, lint y compilación frontend completados. QA independiente y revisión visual en navegador pendientes (navegador integrado no disponible). QA debe completar T1 a T7 del Registro ACS: conflictos, sustitución válida/inválida, noche y solapamientos y versión. La prueba de edición concurrente de un borrador compartido corresponde a CC-07.
 
 No hay autorización de QA ni cierre ACS implícitos. Reversión mediante PR que revierta los commits del cambio; al ser cálculo sin persistencia, no hay datos de programación que borrar. Mantener trazabilidad de dependencia entre ramas locales antes de abrir los PR hacia develop.
