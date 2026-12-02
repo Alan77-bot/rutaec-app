@@ -4,6 +4,10 @@ import {
   ErrorAutenticacion,
   obtenerSesion,
 } from "../modules/usuarios/usuarios.service.js";
+import {
+  fueraDelAlcanceDelChofer,
+  MENSAJE_FUERA_DE_ALCANCE,
+} from "./alcance-chofer.js";
 
 export type SesionAutenticada = Awaited<
   ReturnType<typeof obtenerSesion>
@@ -19,6 +23,11 @@ const comprobarSesion: RequestHandler = async (req, res, next) => {
     const sesion = await obtenerSesion(
       req.cookies?.rutaec_sesion
     );
+
+    if (fueraDelAlcanceDelChofer(sesion.rol, req.originalUrl)) {
+      res.status(403).json({ error: MENSAJE_FUERA_DE_ALCANCE });
+      return;
+    }
 
     res.locals.sesion = sesion;
     next();

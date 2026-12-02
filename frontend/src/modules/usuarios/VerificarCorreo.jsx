@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usuariosService } from './services/usuarios.service'
+import AyudaEntrega from './AyudaEntrega'
+import { esCorreoValido } from './correo.validacion'
 
 export default function VerificarCorreo({
   pendiente,
@@ -36,7 +38,7 @@ export default function VerificarCorreo({
   )
 
   function validarDatos() {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
+    if (!esCorreoValido(correo.trim())) {
       setError('Escribe el correo con el que te registraste.')
       return false
     }
@@ -138,6 +140,8 @@ export default function VerificarCorreo({
           ? 'Introduce el código que enviamos a tu correo.'
           : 'Introduce los datos de tu cuenta pendiente para solicitar un nuevo código.'}
       </p>
+
+      {verificacionId && <AyudaEntrega />}
 
       <label className="campo">
         <span>Correo electrónico</span>
