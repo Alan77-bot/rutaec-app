@@ -147,8 +147,17 @@ switch ($Accion) {
     if ($cuentas -ne $datos.conteos) { throw 'Backend responde pero cambiaron conteos. No declarar éxito funcional.' }
     if ((Huellas 'postgres' 'rutaec_cdca43_qa') -ne $datos.huellas) { throw 'Backend responde pero cambió contenido crítico o estructura.' }
     $falloRegistrado=Get-Content -LiteralPath (Join-Path $salida 'fallo-observado.json') -Raw | ConvertFrom-Json
+    # PowerShell reciente deserializa ISO como DateTime. Evitar reconvertirlo a texto sin zona.
+    $inicioRegistrado = $falloRegistrado.inicio_fallo_utc
+    $inicioUtc = if ($inicioRegistrado -is [DateTime]) {
+      $inicioRegistrado.ToUniversalTime()
+    } else {
+      [DateTimeOffset]::Parse($inicioRegistrado,[Globalization.CultureInfo]::InvariantCulture).UtcDateTime
+    }
     $momento=[DateTime]::UtcNow
-    $medicion=@{imagen=$inventario.imagen;conteos=$cuentas;recuperado_utc=$momento.ToString('o');indisponibilidad_maxima_segundos=($momento-[DateTime]::Parse($falloRegistrado.inicio_fallo_utc).ToUniversalTime()).TotalSeconds}
+    $duracion=($momento-$inicioUtc).TotalSeconds
+    if ($duracion -lt 0) { throw 'El tiempo de recuperación precede al inicio del fallo registrado.' }
+    $medicion=@{imagen=$inventario.imagen;conteos=$cuentas;recuperado_utc=$momento.ToString('o');indisponibilidad_maxima_segundos=$duracion}
     $medicion | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $salida 'recuperacion.json') -Encoding utf8
     Registrar 'arranque_conteos_y_huellas_recuperados_no_es_aprobacion_qa' $medicion
   }
