@@ -111,8 +111,8 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
       await c.query("SELECT set_config('app.usuario_id',$1,true)",[u.id]);
       const {rows:[a]}=await c.query("SELECT a.id,a.viaje_id,v.cooperativa_id,t.id AS tarifa FROM rutaec.asientos_viaje a JOIN rutaec.viajes v ON v.id=a.viaje_id JOIN rutaec.tarifas_viaje t ON t.viaje_id=a.viaje_id AND t.categoria=a.categoria WHERE a.categoria='NORMAL' AND a.vendible AND t.origen_orden=2 AND t.destino_orden=3 LIMIT 1");
       assert.ok(a);
-      // Genera un snapshot posterior a la migración mediante el trigger real.
-      const {rows:[seat]}=await c.query("INSERT INTO rutaec.asientos_viaje(viaje_id,numero,piso,fila,columna,categoria,accesible,preferencial,vendible) SELECT viaje_id,'QA-HIST',piso,100,100,categoria,false,false,true FROM rutaec.asientos_viaje WHERE viaje_id=$1 AND id=$2 RETURNING *",[a.viaje_id,a.id]);
+      // Publica los datos sintéticos después de instalar los triggers, no modifica viajes publicados.
+      const {rows:[seat]}=await c.query("SELECT * FROM rutaec.asientos_viaje WHERE viaje_id=$1 AND id=$2",[a.viaje_id,a.id]);
       assert.ok(seat.categoria_nombre);
       assert.ok(seat.categoria_version);
       const {rows:[p]}=await c.query("INSERT INTO rutaec.pasajeros(comprador_id,nombres,apellidos,fecha_nacimiento,tipo_documento,numero_documento) VALUES($1,'QA','Historial','1990-01-01','OTRO',$2) RETURNING id",[u.id,randomUUID()]);
