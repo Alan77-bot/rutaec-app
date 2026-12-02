@@ -5,7 +5,7 @@ import Dialogo from './ui/Dialogo'
 const fechaActual = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date())
 const esquemas = {
   terminales: { titulo: 'Terminales', singular: 'terminal', campos: [['ciudad_id','Ciudad','ciudad'],['nombre','Nombre de la terminal','text'],['direccion','Dirección','text']], inicial: () => ({}) },
-  grupos: { titulo: 'Grupos de buses', singular: 'grupo', campos: [['nombre','Nombre','text'],['tipo','Tipo','select',['LARGA_DISTANCIA','CANTONAL','LOCAL']],['activo','Activo','checkbox']], inicial: () => ({tipo:'LARGA_DISTANCIA',activo:true}) },
+  grupos: { titulo: 'Grupos de buses', singular: 'grupo', campos: [['nombre','Nombre','text'],['tipo','Tipo','select',['CANTONAL','PROVINCIAL','REGIONAL','LARGA_DISTANCIA','LOCAL']],['activo','Activo','checkbox']], inicial: () => ({tipo:'CANTONAL',activo:true}) },
   resoluciones: { titulo: 'Resoluciones', singular: 'resolución', campos: [
     ['numero','Número','text'],['autoridad','Autoridad emisora','text'],['fecha_emision','Fecha de emisión','date'],['vigente_desde','Vigente desde','date'],['vigente_hasta','Vigente hasta (opcional)','date',true],
   ], inicial: () => ({ autoridad: 'ANT', fecha_emision: fechaActual(), vigente_desde: fechaActual(), vigente_hasta: '' }) },

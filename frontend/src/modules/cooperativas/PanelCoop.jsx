@@ -5,9 +5,9 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { obtenerCooperativas } from './services/cooperativas.service'
 import { busesService } from './services/buses.service'
+import GestionValoraciones from "../valoraciones/GestionValoraciones"
 import TabOficinistas from './TabOficinistas'
 import TabFlota from './TabFlota'
-import TabAsientos from './TabAsientos'
 import TabPersonalizacion from './TabPersonalizacion'
 import Rutas from '../rutas/Rutas'
 import Frecuencias from '../horarios/Frecuencias'
@@ -21,7 +21,8 @@ export default function PanelCoop() {
   const { sesion, cooperativas } = useApp()
 
   const [parametros] = useSearchParams()
-  const seccion = parametros.get('seccion')
+  const original = parametros.get('seccion')
+  const seccion = ['asientos', 'personal-bus'].includes(original) ? 'buses' : original
   const tab = apartadosGerente.some(o => o.id === seccion) ? seccion : 'hoja'
   const [cooperativaRemota, setCooperativaRemota] = useState(null)
   const [cargandoCoop, setCargandoCoop] = useState(true)
@@ -148,11 +149,11 @@ export default function PanelCoop() {
       {tab === 'frec' && <Frecuencias integrada onTotalChange={setTotalFrecuencias} />}
 
       {tab === 'resoluciones' && <GestionCatalogo recurso="resoluciones" />}
+      {tab === 'opiniones' && <GestionValoraciones />}
       {tab === 'cuentas' && <GestionCatalogo recurso="cuentas" />}
       {tab === 'rutas' && <Rutas integrada />}
       {tab === 'buses' && <TabFlota onTotalBusesChange={setTotalBuses} />}
 
-      {tab === 'asientos' && <TabAsientos cooperativaId={coop.id} />}
 
       {tab === 'categorias' && <TabCategorias />}
 
