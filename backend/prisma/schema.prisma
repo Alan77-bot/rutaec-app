@@ -84,6 +84,10 @@ model asientos_viaje {
   piso           Int              @db.SmallInt
   fila           Int              @db.SmallInt
   columna        Int              @db.SmallInt
+  categoria_nombre String?
+  categoria_color String?
+  categoria_condiciones String?
+  categoria_version Int?
   categoria      String
   accesible      Boolean          @default(false)
   preferencial   Boolean          @default(false)
@@ -242,6 +246,18 @@ model comprobantes_pago {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model categorias_asiento {
+  cooperativa_id String @db.Uuid
+  codigo String
+  nombre String
+  condiciones String @default("")
+  color String @default("#1d3f68")
+  activa Boolean @default(true)
+  version Int @default(1)
+  @@id([cooperativa_id, codigo])
+  @@schema("rutaec")
+}
+
 model cooperativas {
   id                                              String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   ruc                                             String                   @unique @db.Char(13)
