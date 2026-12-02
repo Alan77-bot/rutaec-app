@@ -22,6 +22,7 @@ export interface ViajeResultado {
   precio: number | null;
   precioVip: number | null;
   precioNormal: number | null;
+  categorias?: { codigo: string; nombre: string; importe: number }[];
   moneda: string;
   libres: number;
   paradasIntermedias: number;
@@ -54,7 +55,7 @@ export function formatearHora(iso: string): string {
 export function formatearDuracion(desde: string, hasta: string): string {
   const minutos = Math.max(
     0,
-    Math.round((new Date(hasta).getTime() - new Date(desde).getTime()) / 60000)
+    Math.round((new Date(hasta).getTime() - new Date(desde).getTime()) / 60000),
   );
   const horas = Math.floor(minutos / 60);
   const resto = minutos % 60;
@@ -64,7 +65,7 @@ export function formatearDuracion(desde: string, hasta: string): string {
   return `${horas} h ${resto} min`;
 }
 
-function importeDe(viaje: ViajeApi, categoria: "NORMAL" | "VIP"): number | null {
+function importeDe(viaje: ViajeApi, categoria: string): number | null {
   const tarifa = viaje.tarifas.find((t) => t.categoria === categoria);
   return tarifa ? Number(tarifa.importe) : null;
 }
@@ -85,7 +86,7 @@ function adaptarParadas(viaje: ViajeApi): ParadaResultado[] {
  */
 export function adaptarViaje(
   viaje: ViajeApi,
-  ciudades: { origen: string; destino: string }
+  ciudades: { origen: string; destino: string },
 ): ViajeResultado {
   const tramos = viaje.destino_orden - viaje.origen_orden;
   const normal = importeDe(viaje, "NORMAL");
@@ -102,7 +103,14 @@ export function adaptarViaje(
     horaSalida: formatearHora(viaje.salida),
     horaLlegada: formatearHora(viaje.llegada),
     duracion: formatearDuracion(viaje.salida, viaje.llegada),
-    precio: normal ?? vip,
+    precio: viaje.tarifas.length
+      ? Math.min(...viaje.tarifas.map((t) => Number(t.importe)))
+      : null,
+    categorias: viaje.tarifas.map((t) => ({
+      codigo: t.categoria,
+      nombre: t.categoria_nombre || t.categoria,
+      importe: Number(t.importe),
+    })),
     precioVip: vip,
     precioNormal: normal,
     moneda: viaje.tarifas[0]?.moneda ?? "USD",

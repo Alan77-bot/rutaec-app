@@ -114,13 +114,15 @@ describe("GET /api/reservas/viajes", () => {
         SELECT count(*)::int AS n FROM rutaec.cooperativas WHERE ruc = ${RUC_DATOS_PRUEBA}`;
       if (!filas[0] || filas[0].n === 0) {
         motivoOmision = "faltan los datos de prueba de viajes";
+        if (process.env.RUTAEC_TEST_DB === '1') throw new Error(motivoOmision);
         return;
       }
 
       const { default: app } = await import("../../app.js");
       servidor = app.listen(0);
       base = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
-    } catch {
+    } catch (error) {
+      if (process.env.RUTAEC_TEST_DB === '1') throw error;
       motivoOmision = "no hay conexion con la base de datos";
     }
   });
