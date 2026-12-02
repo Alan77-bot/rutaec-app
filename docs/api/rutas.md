@@ -2,7 +2,7 @@
 
 Las ciudades y terminales pertenecen al catálogo de la base. El gerente no las crea desde el formulario de rutas.
 
-`database/init/rutaec_catalogo.sql` carga ocho ciudades de Ecuador y ocho puntos de embarque referenciales llamados `Terminal de prueba - Ciudad`. Sus direcciones se identifican como datos de desarrollo; no son terminales oficiales verificadas. Se debe completar el catálogo con datos reales antes de operar. La carga es transaccional e idempotente y no cambia registros existentes.
+`database/init/rutaec_catalogo.sql` carga ocho ciudades de Ecuador. Las terminales se registran con datos verificados desde Administración; este script no crea terminales ni operaciones de prueba. La carga es transaccional e idempotente y no cambia registros existentes.
 
 Docker Compose aplica el catálogo al inicializar una base nueva. Para bases existentes se debe ejecutar el SQL una vez, sin eliminar el volumen. La base local ya recibió esta carga.
 

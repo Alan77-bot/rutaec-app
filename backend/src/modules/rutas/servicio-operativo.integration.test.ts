@@ -9,16 +9,16 @@ describe('CDCA-34: persistencia y rollback en PostgreSQL', { skip: process.env.R
   const coops = [randomUUID(), randomUUID()];
   const resoluciones = [randomUUID(), randomUUID()];
   let pool: Pool;
-  let terminales: string[];
+  const terminales = [randomUUID(), randomUUID()];
   before(async () => {
     const url = new URL(process.env.DATABASE_URL || '');
     assert.ok(['localhost', '127.0.0.1'].includes(url.hostname), 'Solo PostgreSQL local de pruebas');
     assert.match(url.pathname, /(?:_ci|_cdca34_pruebas)$/, 'No ejecutar sobre la base de trabajo');
     pool = new Pool({ connectionString: url.toString() });
-    const catalogo = await pool.query('SELECT DISTINCT ON (ciudad_id) id FROM rutaec.terminales ORDER BY ciudad_id LIMIT 2');
-    assert.equal(catalogo.rows.length, 2, 'Inicializar el catálogo de terminales de dos ciudades');
-    terminales = catalogo.rows.map(r => r.id);
+    const catalogo = await pool.query('SELECT id FROM rutaec.ciudades ORDER BY id LIMIT 2');
+    assert.equal(catalogo.rows.length, 2, 'Inicializar el catálogo de ciudades');
     for (let i = 0; i < 2; i++) {
+      await pool.query('INSERT INTO rutaec.terminales(id,ciudad_id,nombre,direccion) VALUES($1,$2,$3,$4)', [terminales[i], catalogo.rows[i].id, `QA CC01 ${terminales[i]}`, 'Terminal sintética de prueba']);
       await pool.query("INSERT INTO rutaec.cooperativas(id,ruc,razon_social,nombre_comercial,correo,telefono,direccion) VALUES($1,$2,'QA CC01','QA CC01',$3,'0000000000','Pruebas aisladas')", [coops[i], String(BigInt('0x' + coops[i]!.replaceAll('-', '').slice(0, 10))).padStart(13, '0'), `qa-${coops[i]}@example.invalid`]);
       await pool.query("INSERT INTO rutaec.resoluciones(id,cooperativa_id,numero,autoridad,fecha_emision,vigente_desde) VALUES($1,$2,$3,'QA',CURRENT_DATE,CURRENT_DATE)", [resoluciones[i], coops[i], `QA-${resoluciones[i]}`]);
     }
@@ -32,6 +32,7 @@ describe('CDCA-34: persistencia y rollback en PostgreSQL', { skip: process.env.R
       await pool.query('DELETE FROM rutaec.rutas WHERE cooperativa_id=ANY($1::uuid[])', [coops]);
       await pool.query('DELETE FROM rutaec.resoluciones WHERE id=ANY($1::uuid[])', [resoluciones]);
       await pool.query('DELETE FROM rutaec.cooperativas WHERE id=ANY($1::uuid[])', [coops]);
+      await pool.query('DELETE FROM rutaec.terminales WHERE id=ANY($1::uuid[])', [terminales]);
       await pool.end();
     }
     await prisma.$disconnect();
@@ -44,12 +45,12 @@ describe('CDCA-34: persistencia y rollback en PostgreSQL', { skip: process.env.R
   it('persiste una alta y sus días, conserva IDs de paradas al editar, y rechaza cambios del recorrido usado', async () => {
     const cuerpo = entrada();
     const resultado = await guardarServicioOperativo(cuerpo, actor());
-    const antes = await pool.query('SELECT id FROM rutaec.paradas_ruta WHERE ruta_id=$1 ORDER BY orden', [resultado.ruta_id]);
+    const antes = await pool.query('SELECT ruta_id, orden, terminal_id, minutos_desde_origen FROM rutaec.paradas_ruta WHERE ruta_id=$1 ORDER BY orden', [resultado.ruta_id]);
     assert.equal(antes.rowCount, 2);
     assert.equal((await pool.query('SELECT 1 FROM rutaec.dias_frecuencia WHERE frecuencia_id=$1', [resultado.frecuencia_id])).rowCount, 2);
     cuerpo.frecuencia.hora_salida = '22:30';
     await guardarServicioOperativo({ ...cuerpo, ruta_id: resultado.ruta_id }, actor(), resultado.frecuencia_id);
-    assert.deepEqual((await pool.query('SELECT id FROM rutaec.paradas_ruta WHERE ruta_id=$1 ORDER BY orden', [resultado.ruta_id])).rows, antes.rows);
+    assert.deepEqual((await pool.query('SELECT ruta_id, orden, terminal_id, minutos_desde_origen FROM rutaec.paradas_ruta WHERE ruta_id=$1 ORDER BY orden', [resultado.ruta_id])).rows, antes.rows);
     cuerpo.ruta.paradas[1]!.minutos_desde_origen = 90;
     await assert.rejects(guardarServicioOperativo({ ...cuerpo, ruta_id: resultado.ruta_id }, actor(), resultado.frecuencia_id), { estado: 409 });
   });
