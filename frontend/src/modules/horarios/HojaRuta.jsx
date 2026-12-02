@@ -4,6 +4,7 @@ import Dialogo from '../../components/ui/Dialogo'
 import './HojaRuta.css'
 import AgendaBuses from './AgendaBuses'
 import Viajes from './Viajes'
+import PropuestaRotacion from './PropuestaRotacion'
 import MatrizUnidades from './MatrizUnidades'
 import { desplazarFecha } from './matriz.unidades'
 
@@ -20,6 +21,7 @@ export default function HojaRuta() {
   const frecuencias = datos?.filas.filter(f => f.tipo === 'FRECUENCIA' && f.autorizada && f.activa) || []
   const [error, setError] = useState(''), [version, setVersion] = useState(0), [modal, setModal] = useState(false), [manual, setManual] = useState(false)
   const [agendaAbierta, setAgendaAbierta] = useState(false)
+  const [propuestaAbierta, setPropuestaAbierta] = useState(false)
   const [seleccion, setSeleccion] = useState(null), [agendaInicial, setAgendaInicial] = useState(null)
   const [ocupado, setOcupado] = useState(false), [resultado, setResultado] = useState(null)
   const [form, setForm] = useState({ frecuencia_id:'', bus_ids:[], desde:fecha(1), hasta:fecha(7), minutos_cierre:'60' })
@@ -60,7 +62,7 @@ export default function HojaRuta() {
     <div className="acciones"><button className="btn btn-claro" onClick={() => {setAgendaAbierta(v => !v);setAgendaInicial(null);if(agendaAbierta)setVersion(v=>v+1)}}>{agendaAbierta ? 'Volver a la hoja de ruta' : 'Mantenimiento y descansos'}</button></div>
     {agendaAbierta ? <section className="panel"><AgendaBuses key={agendaInicial ? `${agendaInicial.busId}|${agendaInicial.inicio}` : 'general'} inicial={agendaInicial || {}} /><button className="btn btn-claro" onClick={() => {setAgendaAbierta(false);setAgendaInicial(null);setVersion(v=>v+1)}}>Cerrar y actualizar hoja</button></section> : <>
     <div className="acciones hoja-filtros"><label>Grupo de buses<select value={grupoId} onChange={e=>{setGrupoId(e.target.value);setResultado(null);setForm({...form,frecuencia_id:'',bus_ids:[]})}}><option value="">Selecciona un grupo…</option>{grupos.map(g=><option key={g.id} value={g.id}>{g.nombre}{g.activo?'':' · Inactivo'}</option>)}</select></label><label>Desde<input type="date" value={desde} onChange={e=>setDesde(e.target.value)} /></label><label>Hasta<input type="date" min={desde} value={hasta} onChange={e=>setHasta(e.target.value)} /></label>
-      <button className="btn btn-claro" disabled={!grupoId||cargando} onClick={()=>setVersion(v=>v+1)}>Actualizar hoja</button><button className="btn btn-oscuro" disabled={!datos?.grupo.activo||!frecuencias.length} onClick={()=>{setError('');setModal(true)}}>Generar con rotación</button><button className="btn btn-claro" onClick={()=>setManual(v=>!v)}>{manual?'Ocultar programación':'Programación manual'}</button>
+      <button className="btn btn-claro" disabled={!grupoId||cargando} onClick={()=>setVersion(v=>v+1)}>Actualizar hoja</button><button className="btn btn-oscuro" disabled={!datos?.grupo.activo||!frecuencias.length} onClick={()=>setPropuestaAbierta(v=>!v)}>{propuestaAbierta?'Ocultar propuesta':'Proponer rotación diagonal'}</button><button className="btn btn-claro" disabled={!datos?.grupo.activo||!frecuencias.length} onClick={()=>{setError('');setModal(true)}}>Publicar una frecuencia</button><button className="btn btn-claro" onClick={()=>setManual(v=>!v)}>{manual?'Ocultar programación':'Programación manual'}</button>
     </div>
     <p className="hoja-ayuda">Rango de 1 a 31 días · Hora de Ecuador continental. Consultar esta hoja no publica viajes.</p>
     {errorGrupos && <p role="alert">{errorGrupos} <button className="btn btn-claro" onClick={()=>setReintento(v=>v+1)}>Reintentar grupos</button></p>}
@@ -69,6 +71,7 @@ export default function HojaRuta() {
     {!grupoId && <div className="panel">Selecciona un grupo para consultar sus frecuencias y buses.</div>}
     {cargando && <p role="status">Cargando asignaciones…</p>}
     {datos && <>
+      {propuestaAbierta&&<PropuestaRotacion key={`${grupoId}|${desde}|${hasta}|${version}`} datos={datos} desde={desde} hasta={hasta} cerrar={()=>setPropuestaAbierta(false)}/>}
       <MatrizUnidades datos={datos} onSeleccionar={setSeleccion} onDesplazar={dias => { setDesde(desplazarFecha(desde, dias)); setHasta(desplazarFecha(hasta, dias)) }} />
     </>}
     {manual && <Viajes integrada />}
