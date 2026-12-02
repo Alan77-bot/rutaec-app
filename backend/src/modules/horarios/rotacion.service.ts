@@ -101,7 +101,7 @@ export async function proponerRotacion(coop:string,cuerpo:unknown) {
       }
     }
     for(const a of agenda.filter(a=>a.bus_id===bus.id&&a.inicio<fin&&a.fin>inicio)) motivos.push(`Agenda: ${a.tipo.toLowerCase()} (${a.inicio.toISOString()} → ${a.fin.toISOString()})`);
-    return {fecha,posicion:p,tipo:f?'FRECUENCIA':'PARADA',frecuencia_id:f?.id??null,nombre:f?`${f.codigo} · ${f.rutas.nombre}`:`Parada ${p-b.frecuencia_ids.length+1}`,bus_id:bus.id,unidad:bus.numero_unidad,placa:bus.placa,original_bus_id:original,salida:f?inicio.toISOString():null,llegada:f?fin.toISOString():null,opera,sustitucion:sustitucion?{motivo:sustitucion.motivo.trim()}:null,motivos,inicio,fin};
+    return {fecha,posicion:p,tipo:f?'FRECUENCIA':'PARADA',frecuencia_id:f?.id??null,codigo:f?.codigo??null,ruta:f?.rutas.nombre??null,resolucion:f?.resoluciones.numero??null,nombre:f?`${f.codigo} · ${f.rutas.nombre}`:`Parada ${p-b.frecuencia_ids.length+1}`,bus_id:bus.id,unidad:bus.numero_unidad,placa:bus.placa,original_bus_id:original,salida:f?inicio.toISOString():null,llegada:f?fin.toISOString():null,opera,sustitucion:sustitucion?{motivo:sustitucion.motivo.trim()}:null,motivos,inicio,fin};
   });
   for(const c of celdas) {
     const cruces=celdas.filter(o=>o!==c&&o.bus_id===c.bus_id&&o.fecha===c.fecha);

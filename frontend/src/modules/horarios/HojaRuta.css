@@ -79,4 +79,8 @@
 .hoja-detalle > div { padding: 14px; background: #f8fafc; border: 1px solid #e7ecf2; border-radius: 12px; }
 .hoja-detalle dt { color: #64748b; font-size: .8rem; }
 .hoja-detalle dd { margin: 6px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.rotacion-cuadro .hoja-estados .rotacion-estado-conflicto { color: #b42318; background: #fff1f0; border-color: #f5bbb4; }
+.rotacion-cuadro .hoja-estados .rotacion-estado-conflicto::before { background: #b42318; }
+#root .rotacion-cuadro button.rotacion-tarjeta-conflicto { background: #fff7f6; border: 1px solid #ef9b90; }
+.rotacion-aviso-conflicto { color: #b42318; font-size: .76rem; }
 @media(max-width: 640px) { .hoja-cuadro-cabecera, .hoja-herramientas { padding: 14px; } .hoja-buscar { width: 100%; } .hoja-periodo { width: 100%; justify-content: space-between; } #root .hoja-vista-unidades tbody th, #root .hoja-vista-unidades thead th:first-child { min-width: 120px; } .hoja-detalle { grid-template-columns: 1fr; } }
