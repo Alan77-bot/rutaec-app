@@ -13,6 +13,7 @@ import Rutas from '../rutas/Rutas'
 import GestionCatalogo from '../../components/GestionCatalogo'
 import GruposBuses from './GruposBuses'
 import HojaRuta from '../horarios/HojaRuta'
+import FrecuenciasPatrocinadas from './FrecuenciasPatrocinadas'
 import { usePersonalizacion } from '../../context/PersonalizacionContext'
 
 
@@ -144,6 +145,7 @@ export default function PanelCoop() {
 
       {tab === 'grupos' && <GruposBuses />}
       {tab === 'hoja' && <HojaRuta />}
+      {tab === 'patrocinio' && <FrecuenciasPatrocinadas key={sesion.coopId} />}
 
 
       {tab === 'resoluciones' && <GestionCatalogo recurso="resoluciones" />}

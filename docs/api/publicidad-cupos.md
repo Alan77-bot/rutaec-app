@@ -42,6 +42,8 @@ Respuesta bajo `datos`: `{ cooperativa: {id,nombre_comercial,activa}, permiso: {
 
 ## Contrato para el líder y PUB-04
 
+El selector del gerente se documenta en [publicidad-seleccion-gerente.md](publicidad-seleccion-gerente.md). Coordina un bloqueo externo compartido de cooperativa con el orden de administración y después toma el bloqueo exclusivo del permiso antes de modificar selecciones.
+
 - `publicidad_cupos`: una fila por cooperativa; permiso con versión y auditoría.
 - `publicidad_selecciones`: clave `(cooperativa_id,frecuencia_id)`, FK compuesta a la frecuencia propia, actor y fecha. Retirar y añadir dentro de una sola transacción para sustituir selecciones. Las filas no se trasladan por UPDATE.
 - El trigger de inserción bloquea la fila del permiso, valida vigencia, pertenencia, actividad y cantidad. Esto mantiene el límite ante selecciones simultáneas. Puede retirarse una selección aunque haya vencido el permiso.

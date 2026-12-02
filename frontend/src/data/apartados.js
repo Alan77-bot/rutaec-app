@@ -8,6 +8,7 @@ export const apartadosAdmin = [
 export const apartadosGerente = [
   { id:'hoja', icono:'▦', titulo:'Hoja de ruta' },
   { id:'rutas', icono:'↗', titulo:'Rutas y frecuencias' },
+  { id:'patrocinio', icono:'★', titulo:'Frecuencias patrocinadas' },
   { id:'resoluciones', icono:'▤', titulo:'Resoluciones' },
   { id:'grupos', icono:'▦', titulo:'Grupos de buses' },
   { id:'categorias', icono:'▦', titulo:'Categorías de asiento' },
