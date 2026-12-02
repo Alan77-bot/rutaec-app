@@ -30,9 +30,15 @@ Inventario y evidencias locales quedan en `.qa-cdca43/`, excluido de Git. El scr
 .\qa\cdca43\recuperacion.ps1 -Accion Estado
 ```
 
-Preparar datos **solo ficticios** en la base QA. No importar un respaldo real o de la aplicación compartida. Revisar los fixtures disponibles y su compatibilidad antes de cargarlos; la preparación no los ejecuta automáticamente ni crea credenciales reales. Utilizar un cliente API contra `http://127.0.0.1:53043`; la interfaz habitual en 5173 sigue apuntando a la aplicación local y no certifica esta copia.
+La copia nueva carga exclusivamente `datos_prueba_viajes.sql` (RUC 999..., placas TST, cuentas sin acceso) antes de instalar las autorizaciones de grupos, y aplica las migraciones aditivas de la versión integrada. No importar un respaldo real ni datos de la aplicación compartida. La interfaz habitual en 5173 sigue apuntando a la aplicación local y no certifica esta copia.
 
-Validar y documentar login, consulta de viajes, reserva y pago de prueba antes de elegir esta imagen como referencia. Registrar IDs sintéticos y estados, y comprobar ausencia de duplicados. SMTP está vacío y la tarjeta está en demostración; no existen cobros reales ni entrega externa de correo. Detener escrituras de prueba antes del respaldo y durante el ensayo.
+Validar y documentar login, consulta de viajes, reserva y pago de prueba antes de elegir esta imagen como referencia:
+
+```powershell
+.\qa\cdca43\recuperacion.ps1 -Accion ValidarFlujos
+```
+
+El validador exige el nombre exacto de la base QA, host interno y marcador del ensayo. Crea una cuenta ficticia prevalidada y una compra con tarjeta demo, reintenta reserva y pago con sus claves originales y comprueba un solo pago/boleto; descarga el PDF. Guarda claves e IDs en el volumen QA para comparar después, sin cookies, contraseñas ni datos de tarjeta. Las credenciales de esta cuenta son exclusivas de la copia. SMTP está vacío; no hay cobros ni entrega externa de correo. Detener escrituras antes del respaldo y durante el ensayo.
 
 ## 2. Respaldar y comprobar restauración
 
@@ -43,7 +49,7 @@ Validar y documentar login, consulta de viajes, reserva y pago de prueba antes d
 
 El respaldo custom de PostgreSQL se crea dentro del contenedor y se copia como archivo, evitando canalizaciones binarias de PowerShell. Guarda hash y conteos de usuarios, viajes, compras, pagos y boletos. Se restaura en el servicio secundario `restauracion` y base `rutaec_cdca43_restauracion`, nunca sobre el origen. `pg_restore` aborta ante error y no usa `--clean`; un destino previamente restaurado no se sobreescribe. No se elimina nada automáticamente.
 
-Un hash correcto y conteos iguales no certifican valores, estados, archivos adjuntos ni compatibilidad funcional completa. Revisar filas/IDs, estructura, restricciones y datos relevantes en la copia restaurada y registrar evidencias. Si falla la restauración o la validación inicial, no continuar. Los archivos adjuntos quedan en volumen QA: el fallo no los modifica y este procedimiento no pretende certificar la recuperación de almacenamiento de AD-E02.
+Además de conteos se comparan huellas SHA-256 de filas completas de usuarios, viajes, compras, pagos, boletos, detalles, tarifas y asientos; también la estructura de columnas del esquema. Se usan funciones nativas de PostgreSQL sin instalar extensiones. Esto no certifica todos los objetos SQL, adjuntos ni todos los flujos. Si falla la restauración o validación inicial, no continuar. Los adjuntos quedan en volumen QA; el fallo no los modifica y este ejercicio no certifica la recuperación de almacenamiento AD-E02.
 
 ## 3. Simular el fallo autorizado
 
@@ -66,7 +72,13 @@ El script exige evidencia local de restauración, hash coincidente, conteos sin 
 
 Usa el Compose QA sin override y la **misma imagen por ID** del inventario. No hace pull de latest, no vuelve a construir otra versión y no restaura la base de origen. Comprueba salud HTTP, consulta SQL en PostgreSQL y conexión desde Prisma dentro del backend, además de los conteos iniciales. El fallo no aplicó migraciones, por lo que no hay migración inversa que ejecutar. Ante incompatibilidad de esquema en un ejercicio distinto, detener y tramitar un plan específico, sin SQL destructivo improvisado.
 
-Después repetir los mismos flujos críticos y comparar IDs/estados/datos, no solo números. El evento de recuperación de arranque y conteos **no equivale a éxito funcional ni aprobación QA**. El script registra duración real de cada fase; calcular también indisponibilidad entre eventos observados. No reemplazar resultados faltantes por tiempos estimados.
+Después verificar los mismos IDs/estados/datos y reintentar el pago demo con su clave original:
+
+```powershell
+.\qa\cdca43\recuperacion.ps1 -Accion VerificarFlujos
+```
+
+El evento de recuperación de arranque, conteos y huellas **no equivale a aprobación QA**. La verificación posterior comprueba login nuevo, viaje, reserva confirmada, contenido exacto de compra/pago/boleto/detalle y descarga PDF, sin otra compra ni otro cobro. El script registra cada fase y el límite superior de indisponibilidad entre iniciar la recreación fallida y terminar las comprobaciones de recuperación; incluye esperas y verificación, no es una medida de precisión de milisegundos. No reemplazar resultados faltantes por estimaciones.
 
 ## 5. Evidencias, revisión posterior y cierre
 
