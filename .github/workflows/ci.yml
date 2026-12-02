@@ -75,7 +75,7 @@ jobs:
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          for file in database/init/rutaec_schema.sql database/init/rutaec_catalogo.sql database/init/rutaec_configuracion.sql database/init/rutaec_ventanilla.sql database/scripts/datos_prueba_viajes.sql; do
+          for file in database/init/rutaec_schema.sql database/init/rutaec_catalogo.sql database/init/rutaec_configuracion.sql database/init/rutaec_ventanilla.sql database/scripts/datos_prueba_viajes.sql database/init/rutaec_publicidad.sql database/init/rutaec_categorias_asiento.sql; do
             docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_ci -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Suite completa con PostgreSQL
@@ -96,3 +96,17 @@ jobs:
         env:
           DATABASE_URL: postgresql://rutaec:ci_local_only@localhost:5432/rutaec_cdca31_pruebas?schema=rutaec
           RUTAEC_TEST_PUBLICIDAD: '1'
+      - name: CDCA-27 | Migración y reaplicación aisladas
+        working-directory: .
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U rutaec rutaec_cdca27_pruebas
+          for file in database/init/rutaec_schema.sql database/init/rutaec_catalogo.sql database/init/rutaec_configuracion.sql database/init/rutaec_ventanilla.sql database/init/rutaec_publicidad.sql database/init/rutaec_categorias_asiento.sql database/scripts/datos_prueba_viajes.sql database/init/rutaec_categorias_asiento.sql; do
+            docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_cdca27_pruebas -v ON_ERROR_STOP=1 < "$file"
+          done
+      - name: CDCA-27 | API y SQL de categorías
+        run: node --import tsx --test src/modules/buses/categorias.integration.test.ts
+        env:
+          DATABASE_URL: postgresql://rutaec:ci_local_only@localhost:5432/rutaec_cdca27_pruebas?schema=rutaec
+          RUTAEC_TEST_CATEGORIAS: '1'
