@@ -64,6 +64,17 @@ export interface RespuestaVerificacion {
   };
 }
 
+export interface ViajeAbordaje {
+  viaje_id: string;
+  salida: string;
+  llegada: string;
+  origen: string;
+  destino: string;
+  placa: string | null;
+  abordados: number;
+  emitidos: number;
+}
+
 async function solicitar<T>(ruta: string, cuerpo?: unknown): Promise<T> {
   let respuesta: Response;
 
@@ -110,6 +121,21 @@ export const boletosService = {
       codigo,
       ...(viajeId ? { viajeId } : {}),
     });
+    return respuesta.datos;
+  },
+
+  // Viajes que el personal puede abordar ahora.
+  async viajesAbordaje(): Promise<ViajeAbordaje[]> {
+    const respuesta = await solicitar<{ datos: ViajeAbordaje[] }>("/abordaje/viajes");
+    return respuesta.datos;
+  },
+
+  // Confirma el abordaje de forma atómica: dos escaneos del mismo boleto registran uno solo.
+  async abordar(codigo: string, viajeId: string): Promise<RespuestaVerificacion & { abordado?: boolean }> {
+    const respuesta = await solicitar<{ datos: RespuestaVerificacion & { abordado?: boolean } }>(
+      "/abordar",
+      { codigo, viajeId }
+    );
     return respuesta.datos;
   },
 

@@ -49,16 +49,42 @@ export function puedeVerificar(sesion: SesionBoletos, cooperativaId: string): bo
   );
 }
 
-export async function buscarParaVerificar(contenido: unknown): Promise<FilaVerificacion | null> {
+const COLUMNAS_VERIFICACION = `b.id::text AS id, b.codigo::text AS codigo, b.estado,
+            c.cooperativa_id::text AS cooperativa_id, c.viaje_id::text AS viaje_id,
+            v.estado AS viaje_estado, b.datos_emision,
+            (SELECT e.creado_en FROM rutaec.eventos_salida e
+              WHERE e.clave_deduplicacion = 'abordaje:' || b.id::text) AS abordado_en`;
+
+// El código corto es el que se imprime en el boleto (sus 8 primeros caracteres). Solo sirve
+// dentro de un viaje concreto y si identifica a un único boleto.
+export function esCodigoCorto(valor: unknown): valor is string {
+  return typeof valor === "string" && /^[0-9a-f]{8}$/i.test(valor.trim());
+}
+
+export async function buscarParaVerificar(
+  contenido: unknown,
+  viajeId?: string
+): Promise<FilaVerificacion | null> {
+  if (esCodigoCorto(contenido)) {
+    if (!viajeId) throw new ErrorBoleto(400, "Elige el viaje antes de escribir el código del boleto.");
+    const coincidencias = await prisma.$queryRawUnsafe<FilaVerificacion[]>(
+      `SELECT ${COLUMNAS_VERIFICACION}
+         FROM rutaec.boletos b
+         JOIN rutaec.compras c ON c.id = b.compra_id
+         JOIN rutaec.viajes v ON v.id = c.viaje_id
+        WHERE c.viaje_id = $1::uuid AND b.codigo::text LIKE $2 || '%'
+        LIMIT 2`,
+      viajeId,
+      contenido.trim().toLowerCase()
+    );
+    return coincidencias.length === 1 ? coincidencias[0] : null;
+  }
+
   const token = extraerToken(contenido);
   if (!token) throw new ErrorBoleto(400, "El código QR no tiene un formato válido.");
 
   const filas = await prisma.$queryRawUnsafe<FilaVerificacion[]>(
-    `SELECT b.id::text AS id, b.codigo::text AS codigo, b.estado,
-            c.cooperativa_id::text AS cooperativa_id, c.viaje_id::text AS viaje_id,
-            v.estado AS viaje_estado, b.datos_emision,
-            (SELECT e.creado_en FROM rutaec.eventos_salida e
-              WHERE e.clave_deduplicacion = 'abordaje:' || b.id::text) AS abordado_en
+    `SELECT ${COLUMNAS_VERIFICACION}
        FROM rutaec.boletos b
        JOIN rutaec.compras c ON c.id = b.compra_id
        JOIN rutaec.viajes v ON v.id = c.viaje_id
@@ -98,7 +124,7 @@ export async function verificarQr(
     throw new ErrorBoleto(400, "El identificador del viaje no es válido.");
   }
 
-  const fila = await buscarParaVerificar(contenido);
+  const fila = await buscarParaVerificar(contenido, viajeEsperado as string | undefined);
 
   // Quien no es personal autorizado no puede distinguir un boleto de otra cooperativa
   // de uno inexistente.
@@ -107,6 +133,10 @@ export async function verificarQr(
   }
 
   const resultado = evaluarBoleto(fila, viajeEsperado as string | undefined);
+  return respuesta(fila, resultado);
+}
+
+function respuesta(fila: FilaVerificacion, resultado: ResultadoVerificacion) {
   const d = fila.datos_emision;
 
   return {
@@ -123,4 +153,70 @@ export async function verificarQr(
       viajeId: fila.viaje_id,
     },
   };
+}
+
+// Confirma el abordaje. El viaje es obligatorio: el personal solo abre boletos del viaje
+// que eligió. La clave única de eventos_salida hace que dos escaneos simultáneos del mismo
+// boleto registren un solo abordaje: el segundo recibe YA_ABORDADO.
+export async function confirmarAbordaje(
+  contenido: unknown,
+  sesion: SesionBoletos,
+  viajeId: unknown
+) {
+  if (!esUuid(viajeId)) throw new ErrorBoleto(400, "Elige el viaje que vas a abordar.");
+
+  const fila = await buscarParaVerificar(contenido, viajeId);
+  if (!fila || !puedeVerificar(sesion, fila.cooperativa_id)) {
+    return { resultado: "NO_ENCONTRADO" as const, mensaje: MENSAJES.NO_ENCONTRADO };
+  }
+
+  const evaluado = evaluarBoleto(fila, viajeId);
+  if (evaluado !== "VALIDO") return respuesta(fila, evaluado);
+
+  const insertados = await prisma.$executeRaw`
+    INSERT INTO rutaec.eventos_salida
+      (tipo, entidad_id, cooperativa_id, datos, clave_deduplicacion, estado, procesado_en)
+    VALUES ('BOLETO_ABORDADO', ${fila.id}::uuid, ${fila.cooperativa_id}::uuid,
+      ${JSON.stringify({ boleto_id: fila.id, viaje_id: fila.viaje_id, actor: sesion.id })}::jsonb,
+      ${"abordaje:" + fila.id}, 'COMPLETADO', clock_timestamp())
+    ON CONFLICT (clave_deduplicacion) DO NOTHING`;
+
+  if (insertados === 0) return respuesta(fila, "YA_ABORDADO");
+
+  return { ...respuesta(fila, "VALIDO"), mensaje: "Abordaje registrado.", abordado: true as const };
+}
+
+// Viajes que el personal puede abordar ahora: de su cooperativa, publicados y dentro de la
+// ventana de abordaje. La asignación de choferes por viaje (contrato CH-01/CH-03) se
+// integrará aquí; mientras tanto solo el personal de la cooperativa los ve.
+export async function viajesParaAbordar(sesion: SesionBoletos) {
+  if (sesion.rol !== "admin" && sesion.rol !== "cooperativa" && sesion.rol !== "oficinista") {
+    throw new ErrorBoleto(403, "No tienes permisos para abordar viajes.");
+  }
+  if (sesion.rol !== "admin" && !sesion.coopId) {
+    throw new ErrorBoleto(403, "No tienes cooperativa asignada.");
+  }
+  const esAdmin = sesion.rol === "admin";
+
+  return prisma.$queryRaw<
+    { viaje_id: string; salida: Date; llegada: Date; origen: string; destino: string; placa: string | null; abordados: number; emitidos: number }[]
+  >`
+    SELECT v.id::text AS viaje_id, a.inicio AS salida,
+           (SELECT max(p.llegada) FROM rutaec.paradas_viaje p WHERE p.viaje_id = v.id) AS llegada,
+           (SELECT p.nombre_snapshot FROM rutaec.paradas_viaje p WHERE p.viaje_id = v.id ORDER BY p.orden LIMIT 1) AS origen,
+           (SELECT p.nombre_snapshot FROM rutaec.paradas_viaje p WHERE p.viaje_id = v.id ORDER BY p.orden DESC LIMIT 1) AS destino,
+           (SELECT b.placa FROM rutaec.buses b WHERE b.id = a.bus_id) AS placa,
+           (SELECT count(*)::int FROM rutaec.boletos bo JOIN rutaec.compras c ON c.id = bo.compra_id
+             WHERE c.viaje_id = v.id AND bo.estado = 'EMITIDO'
+               AND EXISTS (SELECT 1 FROM rutaec.eventos_salida e WHERE e.clave_deduplicacion = 'abordaje:' || bo.id::text)) AS abordados,
+           (SELECT count(*)::int FROM rutaec.boletos bo JOIN rutaec.compras c ON c.id = bo.compra_id
+             WHERE c.viaje_id = v.id AND bo.estado = 'EMITIDO') AS emitidos
+      FROM rutaec.viajes v
+      JOIN rutaec.agenda_bus a ON a.id = v.agenda_id
+     WHERE v.estado = 'PUBLICADO'
+       AND (${esAdmin} OR v.cooperativa_id = ${sesion.coopId}::uuid)
+       AND clock_timestamp() >= a.inicio - interval '3 hours'
+       AND clock_timestamp() <= (SELECT max(p.llegada) FROM rutaec.paradas_viaje p WHERE p.viaje_id = v.id)
+     ORDER BY a.inicio
+     LIMIT 50`;
 }
