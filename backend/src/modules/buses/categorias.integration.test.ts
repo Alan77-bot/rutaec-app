@@ -102,6 +102,45 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     const respuestas=await Promise.all([api("/"+a.codigo,"PUT",{...payload,nombre:"A",version:a.version}),api("/"+a.codigo,"PUT",{...payload,nombre:"B",version:a.version})]);
     assert.deepEqual(respuestas.map(r=>r.status).sort(),[200,409]);
   });
+  it("congela atributos de una reserva real en la base sintética",async()=>{
+    const c=await pool.connect();
+    try {
+      await c.query("BEGIN");
+      const {rows:[u]}=await c.query("SELECT id FROM rutaec.usuarios WHERE correo='prueba.datos@rutaec.test'");
+      assert.ok(u);
+      await c.query("SELECT set_config('app.usuario_id',$1,true)",[u.id]);
+      const {rows:[a]}=await c.query("SELECT a.id,a.viaje_id,v.cooperativa_id,t.id AS tarifa FROM rutaec.asientos_viaje a JOIN rutaec.viajes v ON v.id=a.viaje_id JOIN rutaec.tarifas_viaje t ON t.viaje_id=a.viaje_id AND t.categoria=a.categoria WHERE a.categoria='NORMAL' AND a.vendible AND t.origen_orden=2 AND t.destino_orden=3 LIMIT 1");
+      assert.ok(a);
+      // Genera un snapshot posterior a la migración mediante el trigger real.
+      const {rows:[seat]}=await c.query("INSERT INTO rutaec.asientos_viaje(viaje_id,numero,piso,fila,columna,categoria,accesible,preferencial,vendible) SELECT viaje_id,'QA-HIST',piso,100,100,categoria,false,false,true FROM rutaec.asientos_viaje WHERE viaje_id=$1 AND id=$2 RETURNING *",[a.viaje_id,a.id]);
+      assert.ok(seat.categoria_nombre);
+      assert.ok(seat.categoria_version);
+      const {rows:[p]}=await c.query("INSERT INTO rutaec.pasajeros(comprador_id,nombres,apellidos,fecha_nacimiento,tipo_documento,numero_documento) VALUES($1,'QA','Historial','1990-01-01','OTRO',$2) RETURNING id",[u.id,randomUUID()]);
+      const {rows:[r]}=await c.query("SELECT rutaec.reservar_compra($1::uuid,$2::uuid,$3::jsonb)::text AS compra",[u.id,a.viaje_id,JSON.stringify([{pasajero_id:p.id,asiento_id:seat.id,tarifa_id:a.tarifa}])]);
+      const read=async()=> (await c.query("SELECT to_jsonb(d) AS datos FROM rutaec.detalle_compra d WHERE compra_id=$1",[r.compra])).rows;
+      const before=await read();
+      assert.equal(before.length,1);
+      assert.equal(before[0].datos.asiento_snapshot.categoria_nombre,seat.categoria_nombre);
+      assert.equal(before[0].datos.asiento_snapshot.categoria_version,seat.categoria_version);
+      await c.query("UPDATE rutaec.categorias_asiento SET nombre='Nombre posterior QA',color='#abcdef',condiciones='Posteriores',version=version+1 WHERE cooperativa_id=$1 AND codigo='NORMAL'",[a.cooperativa_id]);
+      assert.deepEqual(await read(),before);
+      const after=await c.query("SELECT * FROM rutaec.asientos_viaje WHERE viaje_id=$1 AND id=$2",[a.viaje_id,seat.id]);
+      assert.deepEqual(after.rows[0],seat);
+    } finally { await c.query("ROLLBACK"); c.release(); }
+  });
+  it("serializa asignación y desactivación de la misma categoría",async()=>{
+    const {rows:[a]}=await pool.query("SELECT a.id,b.cooperativa_id,a.categoria FROM rutaec.asientos_bus a JOIN rutaec.buses b ON b.id=a.bus_id LIMIT 1");
+    assert.ok(a);
+    await pool.query("UPDATE rutaec.miembros_cooperativa SET cooperativa_id=$1 WHERE usuario_id=$2",[a.cooperativa_id,users[0]]);
+    const nueva=await create();
+    const asignacion=pool.query("UPDATE rutaec.asientos_bus SET categoria=$1 WHERE id=$2",[nueva.codigo,a.id]).then(()=>true,e=>{assert.equal(e.code,"23514");return false;});
+    const desactivar=api("/"+nueva.codigo,"PUT",{...payload,activa:false,version:nueva.version});
+    const [asignada,res]=await Promise.all([asignacion,desactivar]);
+    assert.equal(res.status,asignada?409:200);
+    const {rows:[estado]}=await pool.query("SELECT c.activa,a.categoria FROM rutaec.categorias_asiento c CROSS JOIN rutaec.asientos_bus a WHERE c.cooperativa_id=$1 AND c.codigo=$2 AND a.id=$3",[a.cooperativa_id,nueva.codigo,a.id]);
+    assert.ok(estado.activa || estado.categoria!==nueva.codigo);
+    if(asignada) await pool.query("UPDATE rutaec.asientos_bus SET categoria=$1 WHERE id=$2",[a.categoria,a.id]);
+  });
   it("rechaza desactivar una categoría usada por la flota existente",async()=>{
     const q=await pool.query("SELECT b.cooperativa_id,a.categoria FROM rutaec.asientos_bus a JOIN rutaec.buses b ON b.id=a.bus_id LIMIT 1");
     assert.ok(q.rowCount,"Faltan asientos sintéticos de regresión");
