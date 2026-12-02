@@ -16,16 +16,16 @@ export function rangoMatriz(desde:string,hasta:string) {
   if(cantidad<1||cantidad>31) throw new ErrorHorarios(400,'Selecciona un rango de 1 a 31 días');
   return Array.from({length:cantidad},(_,i)=>new Date(Date.parse(desde+'T12:00:00Z')+i*86400000).toISOString().slice(0,10));
 }
-interface Asignacion {bus_id:string;unidad:string;placa:string;estado:string;detalle:string;viaje_id?:string;salida?:string;llegada?:string;continua?:boolean}
-interface FilaMatriz {id:string;tipo:string;nombre:string;codigo?:string;ruta?:string;salida?:string;llegada?:string;dias?:number[];autorizada?:boolean;activa?:boolean;celdas:Record<string,Asignacion[]>}
+interface Asignacion {bus_id:string;unidad:string;placa:string;estado:string;detalle:string;viaje_id?:string;agenda_id?:string;inicio?:string;fin?:string;motivo?:string|null;salida?:string;llegada?:string;continua?:boolean}
+interface FilaMatriz {id:string;tipo:string;nombre:string;codigo?:string;ruta?:string;resolucion?:string;salida?:string;llegada?:string;dias?:number[];autorizada?:boolean;activa?:boolean;celdas:Record<string,Asignacion[]>}
 export async function consultarMatriz(coop:string,grupoId:string,desde:string,hasta:string) {
   const fechas=rangoMatriz(desde,hasta);
   const inicio=instanteEnZona(desde,'00:00',ZONA), fin=new Date(instanteEnZona(hasta,'00:00',ZONA).getTime()+86400000);
-  const grupo=await prisma.grupos_buses.findFirst({where:{id:grupoId,cooperativa_id:coop},include:{grupos_frecuencias:{include:{frecuencias:{include:{dias_frecuencia:true,rutas:{include:{paradas_ruta:{orderBy:{orden:'asc'}}}}}}}}}});
+  const grupo=await prisma.grupos_buses.findFirst({where:{id:grupoId,cooperativa_id:coop},include:{grupos_frecuencias:{include:{frecuencias:{include:{dias_frecuencia:true,resoluciones:{select:{numero:true}},rutas:{include:{paradas_ruta:{orderBy:{orden:'asc'}}}}}}}}}});
   if(!grupo) throw new ErrorHorarios(404,'El grupo no existe en tu cooperativa');
   const [buses,viajes,agenda]=await Promise.all([
     prisma.buses.findMany({where:{grupo_id:grupoId,cooperativa_id:coop},select:{id:true,numero_unidad:true,placa:true,estado:true}}),
-    prisma.viajes.findMany({where:{cooperativa_id:coop,hojas_ruta:{grupo_id:grupoId},estado:{not:'CANCELADO'},agenda_bus:{inicio:{lt:fin},fin:{gt:inicio}}},include:{agenda_bus:{include:{buses:{select:{id:true,numero_unidad:true,placa:true}}}},frecuencias:{include:{dias_frecuencia:true,rutas:{include:{paradas_ruta:{orderBy:{orden:'asc'}}}}}}}}),
+    prisma.viajes.findMany({where:{cooperativa_id:coop,hojas_ruta:{grupo_id:grupoId},estado:{not:'CANCELADO'},agenda_bus:{inicio:{lt:fin},fin:{gt:inicio}}},include:{agenda_bus:{include:{buses:{select:{id:true,numero_unidad:true,placa:true}}}},frecuencias:{include:{dias_frecuencia:true,resoluciones:{select:{numero:true}},rutas:{include:{paradas_ruta:{orderBy:{orden:'asc'}}}}}}}}),
     prisma.agenda_bus.findMany({where:{cooperativa_id:coop,buses:{grupo_id:grupoId},activa:true,tipo:{in:['DESCANSO','MANTENIMIENTO']},inicio:{lt:fin},fin:{gt:inicio}},orderBy:{inicio:'asc'}}),
   ]);
   const comparar=new Intl.Collator('es',{numeric:true,sensitivity:'base'}).compare;
@@ -37,10 +37,11 @@ export async function consultarMatriz(coop:string,grupoId:string,desde:string,ha
     const salida=f.hora_salida.toISOString().slice(11,16), inicial=instanteEnZona(desde,salida,ZONA), minutos=f.rutas.paradas_ruta.at(-1)?.minutos_desde_origen;
     const celdas=Object.fromEntries(fechas.map(d=>[d,viajes.filter(v=>v.frecuencia_id===f.id&&fechaLocal(v.agenda_bus.inicio)<=d&&fechaLocal(v.agenda_bus.fin)>=d&&v.agenda_bus.fin>instanteEnZona(d,'00:00',ZONA)).map(v=>({
       bus_id:v.agenda_bus.buses.id,unidad:v.agenda_bus.buses.numero_unidad,placa:v.agenda_bus.buses.placa,estado:v.estado,viaje_id:v.id,
+      inicio:v.agenda_bus.inicio.toISOString(),fin:v.agenda_bus.fin.toISOString(),
       salida:horaLocal(v.agenda_bus.inicio),llegada:llegada(v.agenda_bus.inicio,v.agenda_bus.fin),continua:fechaLocal(v.agenda_bus.inicio)<d,
       detalle:`${fechaLocal(v.agenda_bus.inicio)} ${horaLocal(v.agenda_bus.inicio)} → ${fechaLocal(v.agenda_bus.fin)} ${horaLocal(v.agenda_bus.fin)}`,
     })).sort((a,b)=>comparar(a.unidad,b.unidad))]));
-    return {id:f.id,tipo:'FRECUENCIA',nombre:f.rutas.nombre,codigo:f.codigo,ruta:f.rutas.nombre,salida,llegada:minutos===undefined?'':llegada(inicial,new Date(inicial.getTime()+minutos*60000)),dias:f.dias_frecuencia.map(d=>d.dia_iso),autorizada:autorizadas.has(f.id),activa:f.activa,celdas};
+    return {id:f.id,tipo:'FRECUENCIA',nombre:f.rutas.nombre,codigo:f.codigo,ruta:f.rutas.nombre,resolucion:f.resoluciones.numero,salida,llegada:minutos===undefined?'':llegada(inicial,new Date(inicial.getTime()+minutos*60000)),dias:f.dias_frecuencia.map(d=>d.dia_iso),autorizada:autorizadas.has(f.id),activa:f.activa,celdas};
   });
   const noOperativas:Record<string,Record<string,Asignacion[]>>={PARADA:{},DESCANSO:{},MANTENIMIENTO:{},NO_DISPONIBLE:{}};
   for(const dia of fechas) {
@@ -51,7 +52,7 @@ export async function consultarMatriz(coop:string,grupoId:string,desde:string,ha
       const bloqueos=agenda.filter(a=>a.bus_id===bus.id&&a.inicio<diaFin&&a.fin>diaInicio);
       for(const tipo of ['DESCANSO','MANTENIMIENTO']) {
         const coinciden=bloqueos.filter(a=>a.tipo===tipo);
-        if(coinciden.length) noOperativas[tipo]![dia]!.push({bus_id:bus.id,unidad:bus.numero_unidad,placa:bus.placa,estado:tipo,detalle:coinciden.map(a=>`${a.inicio.toISOString()} → ${a.fin.toISOString()}${a.motivo?' · '+a.motivo:''}`).join('; ')});
+        for(const a of coinciden) noOperativas[tipo]![dia]!.push({bus_id:bus.id,unidad:bus.numero_unidad,placa:bus.placa,estado:tipo,agenda_id:a.id,inicio:a.inicio.toISOString(),fin:a.fin.toISOString(),motivo:a.motivo,detalle:`${a.inicio.toISOString()} → ${a.fin.toISOString()}${a.motivo?' · '+a.motivo:''}`});
       }
       if(!operando&&!bloqueos.length) {
         const tipo=bus.estado==='ACTIVO'?'PARADA':bus.estado==='MANTENIMIENTO'?'MANTENIMIENTO':'NO_DISPONIBLE';
