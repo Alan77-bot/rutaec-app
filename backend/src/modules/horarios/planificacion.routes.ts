@@ -9,6 +9,7 @@ import { listarBuses, listarViajes, programarViajes } from './horarios.viajes.js
 import { consultarMatriz, rangoMatriz } from './matriz.service.js';
 import { proponerRotacion } from './rotacion.service.js';
 import { consultarProgramacion, guardarProgramacion, listarProgramaciones, publicarProgramacion } from './programaciones.service.js';
+import { generarPdfProgramacion } from './programacion.pdf.js';
 
 const router = Router();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,6 +43,14 @@ router.get('/planificacion/programaciones',async(req,res)=>{
   const coop=res.locals.sesion.coopId;
   if(!coop) throw new ErrorHorarios(403,'Cooperativa no asignada.');
   res.json({datos:await listarProgramaciones(coop,String(req.query.grupo_id??''))});
+});
+router.get('/planificacion/programaciones/:id/pdf',async(req,res)=>{
+  const coop=res.locals.sesion.coopId;
+  if(!coop) throw new ErrorHorarios(403,'Cooperativa no asignada.');
+  const id=String(req.params.id),pdf=await generarPdfProgramacion(coop,id);
+  res.setHeader('Cache-Control','private, no-store');res.type('application/pdf');
+  res.setHeader('Content-Disposition',`attachment; filename="hoja-ruta-${id}.pdf"`);
+  res.send(pdf);
 });
 router.get('/planificacion/programaciones/:id',async(req,res)=>{
   const coop=res.locals.sesion.coopId;

@@ -82,11 +82,28 @@ jobs:
         working-directory: .
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-        run: docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_ci -v ON_ERROR_STOP=1 < database/init/rutaec_programaciones.sql
+        run: |
+          for file in database/init/rutaec_programaciones.sql database/init/rutaec_rol_chofer.sql database/init/rutaec_personal_bus.sql database/init/rutaec_viajes_chofer.sql; do
+            docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_ci -v ON_ERROR_STOP=1 < "$file"
+          done
       - name: Suite completa con PostgreSQL
         run: npm test
         env:
           RUTAEC_TEST_DB: '1'
+      - name: CDCA-41 | Migración y reaplicación en copia aislada
+        working-directory: .
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U rutaec rutaec_chofer_viajes_pruebas
+          for file in database/init/rutaec_schema.sql database/init/rutaec_catalogo.sql database/init/rutaec_configuracion.sql database/init/rutaec_ventanilla.sql database/scripts/datos_prueba_viajes.sql database/init/rutaec_programaciones.sql database/init/rutaec_rol_chofer.sql database/init/rutaec_personal_bus.sql database/init/rutaec_viajes_chofer.sql database/init/rutaec_viajes_chofer.sql; do
+            docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_chofer_viajes_pruebas -v ON_ERROR_STOP=1 < "$file"
+          done
+      - name: CDCA-41 | Permisos, revocación e historial por viaje
+        run: node --import tsx --test src/modules/horarios/chofer-viajes.integration.test.ts
+        env:
+          DATABASE_URL: postgresql://rutaec:ci_local_only@localhost:5432/rutaec_chofer_viajes_pruebas?schema=rutaec
+          RUTAEC_TEST_CHOFER_VIAJES: '1'
       - name: CDCA-31 | Migración y reaplicación en base aislada
         working-directory: .
         env:

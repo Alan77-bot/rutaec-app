@@ -41,6 +41,19 @@ export default function PropuestaRotacion({ datos, desde, hasta, cerrar }) {
     }catch(e){if(!c.signal.aborted)setError(e.message)}finally{if(!c.signal.aborted)setOcupado(false)}
   }
   const mover=(campo,i,delta)=>{const lista=[...form[campo]];[lista[i],lista[i+delta]]=[lista[i+delta],lista[i]];cambiar({[campo]:lista})}
+  async function descargarPdf() {
+    if(ocupado||!publicado)return
+    setOcupado(true);setError('');const c=new AbortController();peticion.current=c
+    try{
+      const r=await fetch(`/api/horarios/planificacion/programaciones/${registro.id}/pdf`,{credentials:'include',signal:c.signal})
+      if(!r.ok){const b=await r.json();throw new Error(b.error||'No se pudo descargar la hoja de ruta')}
+      if(!r.headers.get('Content-Type')?.includes('application/pdf'))throw new Error('La respuesta no contiene un PDF válido')
+      const archivo=await r.blob();if(c.signal.aborted)return
+      const url=URL.createObjectURL(archivo),enlace=document.createElement('a')
+      enlace.href=url;enlace.download=`hoja-ruta-${registro.id}.pdf`;document.body.appendChild(enlace);enlace.click();enlace.remove()
+      setTimeout(()=>URL.revokeObjectURL(url),30000)
+    }catch(e){if(!c.signal.aborted)setError(e.message)}finally{if(!c.signal.aborted)setOcupado(false)}
+  }
   async function calcular(nuevas=[],version) {
     if(ocupado)return
     setOcupado(true);setError('');const c=new AbortController();peticion.current=c
@@ -58,6 +71,7 @@ export default function PropuestaRotacion({ datos, desde, hasta, cerrar }) {
     <div className="rotacion-listas">{listado('frecuencia_ids','Posiciones de frecuencia',datos.filas.filter(f=>f.tipo==='FRECUENCIA'&&f.autorizada&&f.activa).map(f=>({id:f.id,nombre:`${f.codigo} · ${f.ruta} · ${f.salida}`})))}{listado('bus_ids','Orden inicial de buses',datos.buses.map(b=>({id:b.id,nombre:`Bus ${b.numero_unidad} · ${b.placa}${b.estado==='ACTIVO'?'':` · ${b.estado}`}`})))}</div>
     <p>{Math.max(0,form.bus_ids.length-form.frecuencia_ids.length)} posiciones de parada. La rotación avanza por día calendario aunque una frecuencia no opere. Para sustituir una celda, puedes dejar un bus de reserva fuera del orden inicial.</p>
     <div className="acciones"><button className="btn btn-claro" disabled={bloqueado||!datos.grupo.activo||!form.frecuencia_ids.length||form.bus_ids.length<form.frecuencia_ids.length} onClick={()=>calcular()}>{ocupado?'Procesando…':'Calcular propuesta'}</button><button className="btn btn-oscuro" disabled={bloqueado||!respuesta||guardado} onClick={()=>persistir('guardar')}>Guardar borrador</button><button className="btn btn-oscuro" disabled={bloqueado||!guardado||!registro||!respuesta||!!respuesta.conflictos} onClick={()=>setConfirmar(true)}>Revisar y publicar</button></div>
+    {publicado&&<button className="btn btn-oscuro" disabled={ocupado} onClick={descargarPdf}>{ocupado?'Procesando…':'Descargar hoja de ruta PDF'}</button>}
     {error&&<p role="alert" className="auth-aviso">{error}</p>}
     {respuesta&&<><p role="status"><strong>{publicado?'Programación publicada.':'Propuesta sin publicar.'}</strong> {respuesta.conflictos} celdas con conflicto. {!publicado&&'Recalcular descarta las sustituciones actuales.'}</p><MatrizPropuesta respuesta={respuesta} buses={datos.buses} seleccionados={form.bus_ids} ocupado={ocupado} publicada={publicado} viajes={registro?.viajes || []} editar={setEditar} /><p className="hoja-ayuda">Guardar conserva el borrador para otra sesión. Publicar crea todas las salidas operativas juntas. Actualiza la hoja para consultar los viajes publicados.</p></>}
     {confirmar&&<Dialogo panelProps={{'aria-labelledby':'publicar-programacion-titulo'}}><h3 id="publicar-programacion-titulo">Publicar programación</h3><p>Se crearán {respuesta.celdas.filter(c=>c.estado==='PROPUESTO').length} viajes de {datos.grupo.nombre}, del {form.desde} al {form.hasta}. Las posiciones de parada y días sin operación no crean viajes.</p><p>Se volverán a comprobar agenda y configuración. Después quedará de solo lectura.</p>{error&&<p role="alert">{error}</p>}<footer className="modal-footer"><button className="btn btn-claro" disabled={ocupado} onClick={()=>setConfirmar(false)}>Volver</button><button className="btn btn-oscuro" disabled={ocupado} onClick={()=>persistir('publicar')}>{ocupado?'Publicando…':'Confirmar publicación'}</button></footer></Dialogo>}

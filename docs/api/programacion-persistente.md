@@ -4,6 +4,8 @@ Solicitud ACS: https://yostinpenaloza18052.atlassian.net/browse/CDCA-40
 
 Issue: https://github.com/Alan77-bot/rutaec-app/issues/119
 
+La descarga del PDF de programaciones publicadas se documenta en [hoja-ruta-pdf.md](hoja-ruta-pdf.md).
+
 Implementador: Jostin; QA independiente prevista: Dario Joel. Rama `feature/CDCA-40-programacion-persistente`, sobre CC-06 (`94c874f`) y dependencias locales CC-01 a CC-05. Implementación local; no push ni PR. No supone aprobación QA ni cierre ACS.
 
 ## Recorrido del gerente

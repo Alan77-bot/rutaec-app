@@ -5,6 +5,7 @@ import './HojaRuta.css'
 import AgendaBuses from './AgendaBuses'
 import Viajes from './Viajes'
 import PropuestaRotacion from './PropuestaRotacion'
+import ChoferViaje from './ChoferViaje'
 import MatrizUnidades from './MatrizUnidades'
 import { desplazarFecha } from './matriz.unidades'
 
@@ -22,6 +23,7 @@ export default function HojaRuta() {
   const [error, setError] = useState(''), [version, setVersion] = useState(0), [modal, setModal] = useState(false), [manual, setManual] = useState(false)
   const [agendaAbierta, setAgendaAbierta] = useState(false)
   const [propuestaAbierta, setPropuestaAbierta] = useState(false)
+  const [viajeChofer, setViajeChofer] = useState(null)
   const [seleccion, setSeleccion] = useState(null), [agendaInicial, setAgendaInicial] = useState(null)
   const [ocupado, setOcupado] = useState(false), [resultado, setResultado] = useState(null)
   const [form, setForm] = useState({ frecuencia_id:'', bus_ids:[], desde:fecha(1), hasta:fecha(7), minutos_cierre:'60' })
@@ -59,6 +61,7 @@ export default function HojaRuta() {
   const fechaDetalle = d => d ? new Date(d).toLocaleString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'medium', timeStyle: 'short' }) : '—'
   return <section className="hoja-pagina">
     <h2>Hoja de ruta</h2><p>Turnos, descansos y mantenimiento de cada unidad, organizados por grupo y fecha.</p>
+    {viajeChofer && <ChoferViaje key={viajeChofer} viajeId={viajeChofer} cerrar={() => setViajeChofer(null)} />}
     <div className="acciones"><button className="btn btn-claro" onClick={() => {setAgendaAbierta(v => !v);setAgendaInicial(null);if(agendaAbierta)setVersion(v=>v+1)}}>{agendaAbierta ? 'Volver a la hoja de ruta' : 'Mantenimiento y descansos'}</button></div>
     {agendaAbierta ? <section className="panel"><AgendaBuses key={agendaInicial ? `${agendaInicial.busId}|${agendaInicial.inicio}` : 'general'} inicial={agendaInicial || {}} /><button className="btn btn-claro" onClick={() => {setAgendaAbierta(false);setAgendaInicial(null);setVersion(v=>v+1)}}>Cerrar y actualizar hoja</button></section> : <>
     <div className="acciones hoja-filtros"><label>Grupo de buses<select value={grupoId} onChange={e=>{setGrupoId(e.target.value);setResultado(null);setForm({...form,frecuencia_id:'',bus_ids:[]})}}><option value="">Selecciona un grupo…</option>{grupos.map(g=><option key={g.id} value={g.id}>{g.nombre}{g.activo?'':' · Inactivo'}</option>)}</select></label><label>Desde<input type="date" value={desde} onChange={e=>setDesde(e.target.value)} /></label><label>Hasta<input type="date" min={desde} value={hasta} onChange={e=>setHasta(e.target.value)} /></label>
@@ -84,6 +87,7 @@ export default function HojaRuta() {
         <div><dt>Estado</dt><dd>{seleccion.continua ? 'En tránsito' : (seleccion.estado || 'Sin asignación').replaceAll('_', ' ')}</dd></div>
       </dl>
       {seleccion.tipo !== 'VIAJE' && <p>{seleccion.detalle}</p>}
+      {seleccion.viaje_id && <button type="button" className="btn btn-oscuro" onClick={() => {setViajeChofer(seleccion.viaje_id);setSeleccion(null)}}>Asignar chofer</button>}
       {seleccion.tipo === 'VIAJE' ? <p className="hoja-ayuda">Este turno ya está publicado. Su consulta conserva la asignación y el historial.</p> : <button className="btn btn-oscuro" onClick={() => gestionarBloqueo(seleccion)}>Gestionar descansos y mantenimiento</button>}
     </Dialogo>}
     {modal && <Dialogo overlayProps={{onMouseDown:e=>{if(e.target===e.currentTarget)cerrar()}}} panelProps={{'aria-labelledby':'rotacion-titulo'}}>
