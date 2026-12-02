@@ -1,0 +1,56 @@
+name: QA CDCA-55
+on:
+  push:
+    branches: ['qa/CDCA-55-almacenamiento']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://rutaec:ci_local_only@localhost:5432/rutaec_cdca55_pruebas?schema=rutaec
+      NODE_ENV: development
+      FRONTEND_URL: http://localhost:5173
+      TARJETA_MODO_DEMO: 'true'
+      SMTP_USER: ''
+      SMTP_PASS: ''
+      RUTAEC_TEST_CDCA55: '1'
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: rutaec
+          POSTGRES_PASSWORD: ci_local_only
+          POSTGRES_DB: rutaec_cdca55_pruebas
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U rutaec -d rutaec_cdca55_pruebas" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci && npx prisma generate
+        working-directory: backend
+      - name: Inicializar base aislada
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in database/init/rutaec_schema.sql database/init/rutaec_catalogo.sql database/init/rutaec_configuracion.sql database/init/rutaec_ventanilla.sql database/scripts/datos_prueba_viajes.sql database/init/rutaec_publicidad.sql database/init/rutaec_categorias_asiento.sql database/init/rutaec_planos_bus.sql database/init/rutaec_flota_historial.sql; do
+            docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_cdca55_pruebas -v ON_ERROR_STOP=1 < "$file"
+          done
+      - name: Simulación y evidencia
+        working-directory: backend
+        run: |
+          export COMPROBANTES_DIR="$RUNNER_TEMP/cdca55/comprobantes"
+          export DOCUMENTOS_DIR="$RUNNER_TEMP/cdca55/documentos"
+          export PERSONALIZACION_DIR="$RUNNER_TEMP/cdca55/personalizacion"
+          mkdir -p "$RUNNER_TEMP/evidencia55"
+          set -o pipefail
+          node --import tsx --test scripts/qa-cdca55.test.ts 2>&1 | tee "$RUNNER_TEMP/evidencia55/resultado.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencia-cdca55
+          path: ${{ runner.temp }}/evidencia55
