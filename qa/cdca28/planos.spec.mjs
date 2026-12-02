@@ -5,11 +5,11 @@ test('Editor real: dos pisos, espacios, numeración y persistencia',async({page}
  await page.context().addCookies([{name:'rutaec_sesion',value:tokens[0],url:'http://localhost:5173',httpOnly:true}]);
  await page.goto('/cooperativa?seccion=asientos');
  await expect(page.getByRole('heading',{name:'Distribución de asientos',exact:true})).toBeVisible();
- await page.getByLabel('Unidad',{exact:true}).selectOption({label:'2828 · QAQ-2828'});
+ await page.locator('.flota-flex select').filter({has:page.locator('option[value=""]')}).selectOption({label:'2828 · QAQ-2828'});
  await expect(page.getByRole('group',{name:'Plano del piso 1'})).toBeVisible();
  page.on('dialog',d=>d.accept());
  for(const piso of ['1','2']){
- await page.getByLabel('Piso',{exact:true}).selectOption(piso);
+ await page.locator('.flota-flex .ff-form select').selectOption(piso);
  await page.getByLabel('Filas',{exact:true}).fill('2');
  await page.getByLabel('Columnas',{exact:true}).fill('5');
  await page.getByLabel(/Columna de pasillo/).fill('3');
@@ -22,10 +22,10 @@ test('Editor real: dos pisos, espacios, numeración y persistencia',async({page}
  await page.getByRole('button',{name:'Guardar distribución'}).click();
  await expect(page.getByRole('status').filter({hasText:'Plano guardado'})).toBeVisible();
  await page.screenshot({path:info.outputPath('plano-guardado.png'),fullPage:true});
- await page.reload();await page.getByLabel('Unidad',{exact:true}).selectOption({label:'2828 · QAQ-2828'});
+ await page.reload();await page.locator('.flota-flex select').filter({has:page.locator('option[value=""]')}).selectOption({label:'2828 · QAQ-2828'});
  await expect(page.getByRole('button',{name:/Fila 2, columna 4: Escalera/})).toBeVisible();
  await expect(page.getByRole('button',{name:/Fila 1, columna 1: asiento 1,/})).toBeVisible();
- await page.getByLabel('Piso',{exact:true}).selectOption('2');
+ await page.locator('.flota-flex .ff-form select').selectOption('2');
  await expect(page.getByRole('button',{name:/Fila 2, columna 4: Baño/})).toBeVisible();
  await expect(page.getByRole('button',{name:/Fila 1, columna 1: asiento 3,/})).toBeVisible();
  await page.screenshot({path:info.outputPath('plano-recuperado.png'),fullPage:true});
