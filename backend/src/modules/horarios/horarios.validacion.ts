@@ -76,6 +76,11 @@ export interface GeneracionValidada {
   tarifas: TarifaTramo[];
 }
 
+// La programación solo recibe IDs y fechas. Las tarifas siempre se cargan del servidor.
+export function validarProgramacionConfigurada(cuerpo: unknown, hoy: string): GeneracionValidada {
+  return validarGeneracion(cuerpo, hoy, true);
+}
+
 function fechaReal(texto: unknown): texto is string {
   if (typeof texto !== "string" || !FECHA.test(texto)) return false;
   const d = new Date(`${texto}T00:00:00.000Z`);
@@ -93,7 +98,7 @@ function importe(valor: unknown, nombre: string): number {
 }
 
 // hoy: fecha actual en la zona de la cooperativa ("YYYY-MM-DD").
-export function validarGeneracion(cuerpo: unknown, hoy: string): GeneracionValidada {
+export function validarGeneracion(cuerpo: unknown, hoy: string, usarConfiguracion = false): GeneracionValidada {
   if (typeof cuerpo !== "object" || cuerpo === null) {
     throw new Error("El cuerpo de la solicitud no es valido");
   }
@@ -125,6 +130,7 @@ export function validarGeneracion(cuerpo: unknown, hoy: string): GeneracionValid
     throw new Error("minutos_cierre debe ser un entero entre 0 y 1440");
   }
 
+  if (usarConfiguracion) return { frecuencia_id:x.frecuencia_id,bus_id:x.bus_id,desde:x.desde,hasta:x.hasta,minutos_cierre:minutos,fuente_normativa:'',tarifas:[] };
   const fuente = typeof x.fuente_normativa === "string" ? x.fuente_normativa.trim() : "";
   if (fuente.length < 3 || fuente.length > 200) {
     throw new Error("La fuente normativa de las tarifas es obligatoria (3 a 200 caracteres)");

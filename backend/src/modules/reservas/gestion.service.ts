@@ -30,7 +30,7 @@ export async function detalleReserva(s: SesionAutenticada, id: string) {
   } });
   if (!compra) throw new ErrorReserva(404, "No se encontró la reserva.");
   const [detalles, boletos, cooperativa] = await Promise.all([
-    prisma.detalle_compra.findMany({ where: { compra_id: id }, select: { id:true,pasajero_snapshot:true,asiento_snapshot:true,origen_orden:true,destino_orden:true,precio_base:true,descuento:true,importe:true,estado:true } }),
+    prisma.detalle_compra.findMany({ where: { compra_id: id }, select: { id:true,tarifa_snapshot:true,pasajero_snapshot:true,asiento_snapshot:true,origen_orden:true,destino_orden:true,precio_base:true,descuento:true,importe:true,estado:true } }),
     prisma.boletos.findMany({ where: { compra_id:id }, select:{id:true,codigo:true,estado:true} }),
     prisma.cooperativas.findUniqueOrThrow({ where:{id:compra.cooperativa_id},select:{nombre_comercial:true} }),
   ]);

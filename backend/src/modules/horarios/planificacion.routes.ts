@@ -3,7 +3,7 @@ import { prisma } from '../../lib/prisma.js';
 import { autenticar } from '../../middlewares/autenticacion.js';
 import { autorizarRoles } from '../../middlewares/autorizacion.js';
 import { fechasDeOperacion, hoyEn } from './horarios.programacion.js';
-import { validarGeneracion } from './horarios.validacion.js';
+import { validarProgramacionConfigurada } from './horarios.validacion.js';
 import { ErrorHorarios } from './horarios.service.js';
 import { listarBuses, listarViajes, programarViajes } from './horarios.viajes.js';
 
@@ -26,7 +26,7 @@ router.post('/planificacion/rotar', async (req,res) => {
   const s = res.locals.sesion, b = req.body;
   if (!s.coopId) throw new ErrorHorarios(403,'Cooperativa no asignada.');
   if (!Array.isArray(b?.bus_ids) || !b.bus_ids.length || b.bus_ids.length > 50 || b.bus_ids.some((id: unknown) => typeof id !== 'string' || !uuid.test(id)) || new Set(b.bus_ids).size !== b.bus_ids.length) throw new ErrorHorarios(400,'Selecciona entre uno y cincuenta buses distintos.');
-  let datos; try { datos = validarGeneracion({ ...b, bus_id: b.bus_ids[0] }, hoyEn('America/Guayaquil')); } catch(e) { throw new ErrorHorarios(400,(e as Error).message); }
+  let datos; try { datos = validarProgramacionConfigurada({ ...b, bus_id: b.bus_ids[0] }, hoyEn('America/Guayaquil')); } catch(e) { throw new ErrorHorarios(400,(e as Error).message); }
   const frecuencia = await prisma.frecuencias.findFirst({ where: { id: datos.frecuencia_id, cooperativa_id: s.coopId, activa: true }, include: { dias_frecuencia:true } });
   if (!frecuencia) throw new ErrorHorarios(404,'Frecuencia activa no encontrada en tu cooperativa.');
   const buses = await listarBuses(s.coopId);
