@@ -438,6 +438,7 @@ model frecuencias {
   resoluciones    resoluciones      @relation(fields: [resolucion_id, cooperativa_id], references: [id, cooperativa_id], onDelete: NoAction, onUpdate: NoAction)
   rutas           rutas             @relation(fields: [ruta_id, cooperativa_id], references: [id, cooperativa_id], onDelete: NoAction, onUpdate: NoAction)
   viajes          viajes[]
+  grupos_frecuencias grupos_frecuencias[]
 
   @@unique([cooperativa_id, codigo])
   @@unique([id, cooperativa_id])
@@ -455,9 +456,23 @@ model grupos_buses {
   buses          buses[]
   cooperativas   cooperativas @relation(fields: [cooperativa_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   hojas_ruta     hojas_ruta[]
+  grupos_frecuencias grupos_frecuencias[]
 
   @@unique([cooperativa_id, nombre])
   @@unique([id, cooperativa_id])
+  @@schema("rutaec")
+}
+
+model grupos_frecuencias {
+  grupo_id String @db.Uuid
+  frecuencia_id String @db.Uuid
+  cooperativa_id String @db.Uuid
+  creado_en DateTime @default(now()) @db.Timestamptz(6)
+  grupos_buses grupos_buses @relation(fields: [grupo_id, cooperativa_id], references: [id, cooperativa_id], onDelete: NoAction, onUpdate: NoAction)
+  frecuencias frecuencias @relation(fields: [frecuencia_id, cooperativa_id], references: [id, cooperativa_id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([grupo_id, frecuencia_id])
+  @@index([cooperativa_id], map: "grupos_frecuencias_coop_idx")
+  @@index([frecuencia_id], map: "grupos_frecuencias_frecuencia_idx")
   @@schema("rutaec")
 }
 
