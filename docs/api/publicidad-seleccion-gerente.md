@@ -32,4 +32,6 @@ Prisma refleja el historial conforme al patrón de tablas de publicidad; los FK 
 
 ## Verificación pendiente
 
+Actualización 02/12/2026, PR #123: la suite `entrega-operativa.integration.test.ts` comprobó por HTTP/SQL selección concurrente de dos frecuencias con un solo cupo (200/409), contador final uno, repetición idempotente sin otro evento de auditoría, denegación a cooperativa ajena y rechazo de manipulación del cupo por el gerente. Cinco casos integrados CDCA-36/37/40/42 pasaron en copia aislada. Permanecen pendientes QA independiente y los demás modos/vigencias indicados abajo.
+
 Generación Prisma, TypeScript, lint y compilación frontend completados. No se ejecutaron pruebas funcionales o visuales por indicación del usuario. QA debe verificar T1–T6: dos cupos con tercera selección simultánea, retiro repetido, ámbito ajeno, permiso vencido/ausente, recarga de selección y vista, TODAS con nuevas frecuencias y retorno a LIMITADA, reducción concurrente y cambio de vigencia. No reutilizar los resultados anteriores de CDCA-31 como prueba de estos endpoints nuevos. Sin push ni PR, aprobación QA ni cierre ACS.

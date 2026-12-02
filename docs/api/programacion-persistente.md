@@ -54,4 +54,6 @@ Reversión: revertir código mediante PR y conservar tablas aditivas e históric
 
 ## Verificación pendiente
 
+Actualización 02/12/2026, PR #123: la suite `entrega-operativa.integration.test.ts` comprobó recuperación de borrador, guardado idempotente, dos publicaciones concurrentes con los mismos IDs, inmutabilidad de publicado, snapshots de tarifas y rechazo de un conflicto de agenda en la última fecha sin vínculos de publicación parcial. Cinco casos integrados CDCA-36/37/40/42 pasaron en copia QA aislada. Continúan pendientes QA independiente, capacidad con rangos grandes y los demás escenarios no cubiertos; no se declara cierre ACS.
+
 Generación Prisma, TypeScript, lint y compilación completados. Por indicación del usuario no se ejecutan ahora pruebas funcionales, visuales ni de concurrencia. QA debe completar T1–T7: recuperación tras sesión, doble clic/peticiones paralelas y mismos IDs, error en última celda sin viajes parciales, agenda/estado cambiado, versión vieja, otra cooperativa y preservación de publicado con reservas. También debe ensayar restauración, reinstalación/reaplicación de SQL y capacidad con rangos grandes. No registrar QA aprobada ni cerrar la solicitud hasta disponer de evidencias.

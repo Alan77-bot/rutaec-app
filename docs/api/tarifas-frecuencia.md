@@ -34,4 +34,6 @@ Revertir aplicación mediante PR coordinado conservando configuración y snapsho
 
 ## Validación pendiente
 
+Actualización 02/12/2026, PR #123: la suite `entrega-operativa.integration.test.ts` comprobó por API/SQL guardado de factores/categorías, redondeos 10,01 / 12,01 / 5,00, rechazo de versión anterior y cooperativa ajena, publicación con snapshots y conservación de tarifas publicadas después de modificar la configuración. Cinco casos integrados CDCA-36/37/40/42 pasaron en `rutaec_entrega_ci`, copia aislada. No reemplaza QA independiente ni todos los límites y flujos de descuento listados abajo.
+
 Por petición del usuario no se agregaron ni ejecutaron suites funcionales de CC-04 en esta etapa. Tipos de backend, compilación y lint de frontend pasaron; permanece el aviso de tamaño del bundle. Esto no equivale a probar importes. Quedan pendientes casos del plan: cálculos y redondeo, límites, manipulación de precio, cooperativas ajenas, concurrencia, categorías personalizadas, reserva/ventanilla, descuento una sola vez y conservación de boletos pagados tras cambiar configuración. Adaptar fixtures que todavía programan enviando tarifas manuales: ese contrato cambió intencionalmente. CI remoto no ejecutado, QA independiente y cierre ACS pendientes.
