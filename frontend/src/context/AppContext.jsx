@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api, guardarToken } from '../services/viajayaApi'
 import { usuariosService } from '../modules/usuarios/services/usuarios.service'
+import { avisarCambioDeIdentidad } from '../data/identidad'
 
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
@@ -80,7 +81,14 @@ export function AppProvider({ children }) {
     return () => { control.abort(); clearInterval(timer) }
   }, [sesion])
 
+  // Cuenta activa en memoria: permite saber si al limpiar había alguien conectado.
+  const sesionActual = useRef(null)
+  useEffect(() => { sesionActual.current = sesion }, [sesion])
+
   const limpiarSesion = useCallback(() => {
+    // Solo cuando había una cuenta: un visitante sin sesión conserva su filtro público.
+    if (sesionActual.current) avisarCambioDeIdentidad()
+    sesionActual.current = null
     guardarToken(null)
     setSesion(null)
     setCompras([])
@@ -156,6 +164,9 @@ export function AppProvider({ children }) {
     const entrarConRespuesta = useCallback(
     async ({ sesion: usuario }) => {
       guardarToken(null)
+      // Una cuenta nueva no hereda datos privados ni la selección de la anterior.
+      if (sesionActual.current?.id !== usuario?.id) avisarCambioDeIdentidad()
+      sesionActual.current = usuario
       setSesion(usuario)
 
       if (!MODO_VISTA_PREVIA) {
