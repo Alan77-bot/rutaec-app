@@ -50,6 +50,12 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Ejecutar navegador
         run: cd qa/cdca27 && npx playwright test
+      - name: Inventario de evidencias reales
+        if: always()
+        run: |
+          if [ -d qa/cdca27/test-results ]; then find qa/cdca27/test-results -type f -printf '%P %s bytes\\n'; fi
+          if [ -f qa/cdca27/test-results/results.json ]; then node -e "console.log(JSON.stringify(require('./qa/cdca27/test-results/results.json').stats))"; fi
+          if [ -f qa/cdca27/playwright-report/index.html ]; then echo 'HTML report presente'; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
