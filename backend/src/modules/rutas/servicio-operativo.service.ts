@@ -21,6 +21,7 @@ export async function eliminarRegistroSinUso(tipo: 'ruta' | 'frecuencia', id: st
         await tx.rutas.delete({ where: { id } });
       } else {
         if (await tx.viajes.count({ where: { frecuencia_id: id } })) throw new ErrorRutas(409, 'La frecuencia tiene viajes programados o históricos. Utiliza Desactivar.');
+        await tx.tarifas_frecuencia.deleteMany({ where: { frecuencia_id: id } });
         await tx.dias_frecuencia.deleteMany({ where: { frecuencia_id: id } });
         await tx.frecuencias.delete({ where: { id } });
       }

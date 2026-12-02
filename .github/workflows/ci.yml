@@ -75,7 +75,7 @@ jobs:
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
-          for file in database/init/rutaec_schema.sql database/init/rutaec_catalogo.sql database/init/rutaec_configuracion.sql database/init/rutaec_ventanilla.sql database/init/rutaec_codigos_frecuencia.sql database/init/rutaec_grupos_frecuencias.sql database/scripts/datos_prueba_viajes.sql database/init/rutaec_publicidad.sql database/init/rutaec_categorias_asiento.sql database/init/rutaec_planos_bus.sql database/init/rutaec_flota_historial.sql; do
+          for file in database/init/rutaec_schema.sql database/init/rutaec_catalogo.sql database/init/rutaec_configuracion.sql database/init/rutaec_ventanilla.sql database/init/rutaec_codigos_frecuencia.sql database/init/rutaec_grupos_frecuencias.sql database/scripts/datos_prueba_viajes.sql database/init/rutaec_publicidad.sql database/init/rutaec_categorias_asiento.sql database/init/rutaec_tarifas_frecuencia.sql database/init/rutaec_planos_bus.sql database/init/rutaec_flota_historial.sql; do
             docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_ci -v ON_ERROR_STOP=1 < "$file"
           done
       - name: Suite completa con PostgreSQL

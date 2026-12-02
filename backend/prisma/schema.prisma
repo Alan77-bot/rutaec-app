@@ -315,6 +315,7 @@ model cuentas_bancarias {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model detalle_compra {
+  tarifa_snapshot Json?
   id                                                                String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   compra_id                                                         String                    @db.Uuid
   comprador_id                                                      String                    @db.Uuid
@@ -455,6 +456,7 @@ model frecuencias {
   rutas           rutas             @relation(fields: [ruta_id, cooperativa_id], references: [id, cooperativa_id], onDelete: NoAction, onUpdate: NoAction)
   viajes          viajes[]
   grupos_frecuencias grupos_frecuencias[]
+  tarifa_configuracion tarifas_frecuencia?
 
   @@unique([cooperativa_id, codigo])
   @@unique([id, cooperativa_id])
@@ -463,6 +465,20 @@ model frecuencias {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tarifas_frecuencia {
+  frecuencia_id String @id @db.Uuid
+  cooperativa_id String @db.Uuid
+  base Decimal @db.Decimal(12,3)
+  tramos Json
+  porcentajes Json
+  fuente_normativa String
+  version Int @default(1)
+  actualizado_en DateTime @default(now()) @db.Timestamptz(6)
+  frecuencias frecuencias @relation(fields:[frecuencia_id,cooperativa_id], references:[id,cooperativa_id], onDelete:NoAction, onUpdate:NoAction)
+  @@unique([frecuencia_id,cooperativa_id], map:"tarifa_frecuencia_coop_key")
+  @@schema("rutaec")
+}
+
 model grupos_buses {
   id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   cooperativa_id String       @db.Uuid
@@ -827,6 +843,7 @@ model servicios_contratados {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tarifas_viaje {
+  calculo_snapshot Json?
   id                                                                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   viaje_id                                                          String           @db.Uuid
   origen_orden                                                      Int

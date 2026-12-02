@@ -4,6 +4,7 @@ import { autorizarRoles } from "../../middlewares/autorizacion.js";
 import cancelacionRoutes from './cancelacion.routes.js';
 import planificacionRoutes from './planificacion.routes.js';
 import gruposFrecuenciasRoutes from './grupos-frecuencias.routes.js';
+import tarifasRoutes from './tarifas.routes.js';
 import {
   cambiarCierreVentas,
   cancelarViajeProgramado,
@@ -24,6 +25,7 @@ router.get("/frecuencias", obtenerFrecuencias);
 router.use(cancelacionRoutes);
 router.use(planificacionRoutes);
 router.use(gruposFrecuenciasRoutes);
+router.use(tarifasRoutes);
 router.post("/frecuencias", ...soloGestion, registrarFrecuencia);
 router.put("/frecuencias/:id", ...soloGestion, editarFrecuencia);
 router.get("/resoluciones", ...soloGestion, obtenerResoluciones);

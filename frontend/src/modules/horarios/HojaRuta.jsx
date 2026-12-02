@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import Dialogo from '../../components/ui/Dialogo'
 import { horariosService } from './services/horarios.service'
-import { rutasService } from '../rutas/services/rutas.service'
 import AgendaBuses from './AgendaBuses'
 import Viajes from './Viajes'
 
@@ -11,15 +10,15 @@ async function pedir(ruta, opciones = {}) { const r = await fetch(ruta, { creden
 export default function HojaRuta() {
   const { sesion } = useApp()
   const [desde, setDesde] = useState(fecha()), [hasta, setHasta] = useState(fecha(7))
-  const [datos, setDatos] = useState(null), [frecuencias, setFrecuencias] = useState([]), [rutas, setRutas] = useState([])
+  const [datos, setDatos] = useState(null), [frecuencias, setFrecuencias] = useState([])
   const [error, setError] = useState(''), [version, setVersion] = useState(0), [modal, setModal] = useState(false), [manual, setManual] = useState(false)
   const [agendaAbierta, setAgendaAbierta] = useState(false)
   const [ocupado, setOcupado] = useState(false), [resultado, setResultado] = useState(null)
-  const [form, setForm] = useState({ frecuencia_id:'', bus_ids:[], desde:fecha(1), hasta:fecha(7), fuente_normativa:'', minutos_cierre:'60', tarifas:{} })
+  const [form, setForm] = useState({ frecuencia_id:'', bus_ids:[], desde:fecha(1), hasta:fecha(7), minutos_cierre:'60' })
   useEffect(() => {
     const c = new AbortController(); setError('')
-    Promise.all([pedir('/api/horarios/planificacion?' + new URLSearchParams({ desde,hasta }), { signal:c.signal }), horariosService.listarFrecuencias(), rutasService.listarRutas()])
-      .then(([d,f,r]) => { if (!c.signal.aborted) { setDatos(d); setFrecuencias(f.filter(x => x.cooperativa_id === sesion.coopId && x.activa)); setRutas(r) } })
+    Promise.all([pedir('/api/horarios/planificacion?' + new URLSearchParams({ desde,hasta }), { signal:c.signal }), horariosService.listarFrecuencias()])
+      .then(([d,f]) => { if (!c.signal.aborted) { setDatos(d); setFrecuencias(f.filter(x => x.cooperativa_id === sesion.coopId && x.activa)) } })
       .catch(e => { if (!c.signal.aborted) setError(e.message) })
     return () => c.abort()
   }, [desde,hasta,version,sesion.coopId])
@@ -28,16 +27,12 @@ export default function HojaRuta() {
     for (let d=inicio; d<=fin && lista.length<31; d+=86400000) lista.push(new Date(d).toISOString().slice(0,10))
     return lista
   }, [desde,hasta])
-  const frecuencia = frecuencias.find(f => f.id === form.frecuencia_id), ruta = rutas.find(r => r.id === frecuencia?.ruta_id)
-  const tramos = ruta ? ruta.paradas.flatMap(o => ruta.paradas.filter(d => d.orden > o.orden && o.permite_subida && d.permite_bajada).map(d => ({ o:o.orden,d:d.orden,nombre:o.ciudad+' → '+d.ciudad }))) : []
   const busesDisponibles = datos?.buses.filter(b => b.estado === 'ACTIVO' && b.asientos_activos === b.capacidad && b.grupo_activo && b.frecuencia_ids?.includes(form.frecuencia_id)) || []
-  const vip = busesDisponibles.some(b => form.bus_ids.includes(b.id) && b.asientos_vip > 0)
   const cerrar = () => { if (!ocupado) setModal(false) }
   async function generar(e) {
     e.preventDefault(); if (ocupado) return; setOcupado(true); setError(''); setResultado(null)
     try {
-      const tarifas = tramos.map(t => ({ origen_orden:t.o,destino_orden:t.d,normal:Number(form.tarifas[t.o+'-'+t.d]?.normal),vip:vip ? Number(form.tarifas[t.o+'-'+t.d]?.vip) : null }))
-      const salida = await pedir('/api/horarios/planificacion/rotar', { method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ ...form,minutos_cierre:Number(form.minutos_cierre),tarifas }) })
+      const salida = await pedir('/api/horarios/planificacion/rotar', { method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ ...form,minutos_cierre:Number(form.minutos_cierre) }) })
       setResultado(salida); setModal(false); setDesde(form.desde); setHasta(form.hasta); setVersion(v=>v+1)
     } catch(e) { setError(e.message) } finally { setOcupado(false) }
   }
@@ -70,9 +65,8 @@ export default function HojaRuta() {
         {!busesDisponibles.length&&<p>{form.frecuencia_id ? 'No hay buses elegibles para esta frecuencia. Autorízala en Grupos de buses y comprueba el estado y la distribución de asientos.' : 'Selecciona una frecuencia para consultar los buses autorizados.'}</p>}
         <label>Desde<input type="date" required min={fecha()} value={form.desde} onChange={e=>setForm({...form,desde:e.target.value})}/></label><label>Hasta<input type="date" required min={form.desde} value={form.hasta} onChange={e=>setForm({...form,hasta:e.target.value})}/></label>
         <label>Minutos de cierre antes de salir<input type="number" required min="0" max="1440" value={form.minutos_cierre} onChange={e=>setForm({...form,minutos_cierre:e.target.value})}/></label>
-        <label>Fuente de tarifas<input required minLength={3} maxLength={200} value={form.fuente_normativa} onChange={e=>setForm({...form,fuente_normativa:e.target.value})}/></label>
-        {tramos.map(t=><section className="ruta-parada" key={t.o+'-'+t.d}><strong>{t.nombre}</strong>{['normal',...(vip?['vip']:[])].map(c=><label key={c}>Tarifa {c.toUpperCase()}<input type="number" required min="0.01" step="0.01" max="1000" value={form.tarifas[t.o+'-'+t.d]?.[c]||''} onChange={e=>setForm({...form,tarifas:{...form.tarifas,[t.o+'-'+t.d]:{...form.tarifas[t.o+'-'+t.d],[c]:e.target.value}}})}/></label>)}</section>)}
-      </fieldset><footer className="modal-footer"><button type="button" className="btn btn-claro" disabled={ocupado} onClick={cerrar}>Cancelar</button><button className="btn btn-oscuro" disabled={ocupado||!form.bus_ids.length||!tramos.length}>{ocupado?'Generando…':'Generar y publicar'}</button></footer></form>
+        <p>Se aplicarán las tarifas configuradas de la frecuencia. Los precios por tramo y categoría no se introducen al generar viajes.</p>
+      </fieldset><footer className="modal-footer"><button type="button" className="btn btn-claro" disabled={ocupado} onClick={cerrar}>Cancelar</button><button className="btn btn-oscuro" disabled={ocupado||!form.bus_ids.length||!form.frecuencia_id}>{ocupado?'Generando…':'Generar y publicar'}</button></footer></form>
     </Dialogo>}
   </section>
 }
