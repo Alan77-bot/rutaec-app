@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-export default function AgendaBuses(){
+export default function AgendaBuses({ inicial = {} }){
   const [datos,setDatos]=useState(null),[error,setError]=useState(''),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false)
-  const [form,setForm]=useState({busId:'',tipo:'DESCANSO',inicio:'',fin:'',motivo:''})
+  const [form,setForm]=useState(() => ({busId:'',tipo:'DESCANSO',inicio:'',fin:'',motivo:'',...inicial}))
   const [liberar,setLiberar]=useState(null),[razon,setRazon]=useState('')
   async function cargar(signal){const r=await fetch('/api/horarios/operacion/agenda',{credentials:'include',signal});const b=await r.json();if(!r.ok)throw new Error(b.error??'No se pudo consultar la agenda.');setDatos(b.datos)}
   useEffect(()=>{const c=new AbortController();cargar(c.signal).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return()=>c.abort()},[])
