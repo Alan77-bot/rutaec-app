@@ -76,6 +76,8 @@ export async function actualizarDistribucionBus(
       return fallo("Bus no encontrado en esta cooperativa", 404);
     }
 
+    const [plano] = await tx.$queryRaw<{version:number}[]>`SELECT version FROM rutaec.planos_bus WHERE bus_id=${busId}::uuid`;
+    if (plano) return fallo('Este bus utiliza un plano versionado.',409);
     if (asientos.length !== bus.capacidad) {
       return fallo(
         `La distribucion debe contener exactamente ${bus.capacidad} asientos`,
@@ -121,6 +123,16 @@ export async function actualizarDistribucionBus(
         "No se puede reemplazar la distribucion de un bus con viajes registrados",
         409
       );
+    }
+
+    const codigos = [...new Set(asientos.map(a => a.categoria.trim().toUpperCase()))].sort();
+    for (const codigo of codigos) {
+      const categoria = await tx.$queryRaw<{ codigo: string }[]>`
+        SELECT codigo FROM rutaec.categorias_asiento
+        WHERE cooperativa_id = ${cooperativaId}::uuid AND codigo = ${codigo} AND activa
+        FOR SHARE
+      `;
+      if (!categoria.length) return fallo("Categoría inactiva o ajena a la cooperativa", 409);
     }
 
     await tx.asientos_bus.deleteMany({

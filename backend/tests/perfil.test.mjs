@@ -7,7 +7,7 @@ import bcrypt from 'bcryptjs';
 
 // El cliente de base y SMTP se sustituyen antes de cargar cualquier servicio.
 // Ninguna prueba usa .env, PostgreSQL ni cuentas/correos reales.
-let user, records, sent, failedMail, duplicate, consumeCount, sessionValid, changedWhileHashing;
+let user, records, sent, failedMail, duplicate, consumeCount, sessionValid, changedWhileHashing, events;
 const initialHash = await bcrypt.hash('Actual-123!', 4);
 const token = 'a'.repeat(64);
 const id = '00000000-0000-4000-8000-000000000001';
@@ -19,6 +19,12 @@ function matches(row, where) {
   });
 }
 const tx = {
+  $executeRaw: async (sql) => {
+    const query = sql.join('');
+    assert.match(query, /SELECT rutaec\.encolar_evento\('CUENTA_(CLAVE|CORREO)_CAMBIAD[AO]'/);
+    events.push(query);
+    return 1;
+  },
   $queryRaw: async (sql) => {
     assert.match(sql.join(''), /FOR UPDATE/);
     if (changedWhileHashing) user.password_hash = 'cambiado-en-paralelo';
@@ -73,6 +79,7 @@ registerHooks({
 });
 const service = await import('../dist/modules/usuarios/perfil.service.js');
 beforeEach(() => {
+  events = [];
   user = { id, nombres: 'Ana', apellidos: 'Prueba', telefono: '0991234567', correo: 'ana@example.invalid', tipo_documento: 'CEDULA', pais_documento: 'EC', numero_documento: '0102030405', password_hash: initialHash, activo: true, correo_verificado_en: new Date(), roles_globales: [{ rol: 'CLIENTE' }], miembros_cooperativa: [] };
   records = [{ id: 'session', usuario_id: id, token_hash: createHash('sha256').update(token).digest('hex'), proposito: 'REFRESH', consumido_en: null, revocado_en: null, vence_en: new Date(Date.now() + 3600000) }];
   sent = undefined; failedMail = duplicate = changedWhileHashing = false;
@@ -109,6 +116,8 @@ test('cambia contraseña de ocho caracteres con bcrypt y revoca sesiones', async
   await changePassword();
   assert.ok(await bcrypt.compare('Nueva-8!', user.password_hash));
   assert.ok(records[0].revocado_en instanceof Date);
+  assert.equal(events.length, 1);
+  assert.match(events[0], /CUENTA_CLAVE_CAMBIADA/);
 });
 test('rechaza contraseña actual incorrecta', async () => {
   await assert.rejects(changePassword({ claveActual: 'incorrecta' }), { estado: 403 });
@@ -143,6 +152,8 @@ test('confirmación consume código, reemplaza correo y revoca sesiones', async 
   assert.equal(user.correo, 'nuevo@example.invalid');
   assert.ok(records.at(-1).consumido_en);
   assert.ok(records[0].revocado_en);
+  assert.equal(events.length, 1);
+  assert.match(events[0], /CUENTA_CORREO_CAMBIADO/);
   await assert.rejects(confirmEmail(), { estado: 400 });
 });
 test('código incorrecto o vencido no cambia el correo', async () => {
