@@ -1,4 +1,3 @@
-import { useApp } from "../../context/AppContext";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon";
@@ -35,7 +34,6 @@ const hora = (v) =>
   });
 
 export default function Boleto() {
-  const { sesion } = useApp();
   const { id } = useParams();
   const [q] = useSearchParams();
   const [boleto, setBoleto] = useState(null);

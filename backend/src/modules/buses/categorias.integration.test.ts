@@ -40,7 +40,7 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     process.env.FRONTEND_URL=origin;
     const router=(await import("./categorias.routes.js")).default;
     const buses=(await import("./buses.routes.js")).default;
-    const app=express(); app.use(express.json()); app.use("/buses",buses); app.use(router);
+    const app=express(); app.use(express.json()); app.use("/buses",buses); app.use(router); app.use((await import("./planos.routes.js")).default);
     server=await new Promise<Server>(resolve=>{const s=app.listen(0,"127.0.0.1",()=>resolve(s));});
     base="http://127.0.0.1:"+(server.address() as AddressInfo).port;
   });
@@ -191,5 +191,42 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     const a=(await r.json()).datos.find((x:{codigo:string})=>x.codigo===row.categoria);
     assert.ok(a);
     assert.equal((await api("/"+a.codigo,"PUT",{...a,activa:false})).status,409);
+  });
+
+  it("CDCA-28: plano HTTP versionado, permisos, geometría y concurrencia",async()=>{
+    const {rows:[grupo]}=await pool.query("SELECT id,cooperativa_id FROM rutaec.grupos_buses LIMIT 1");
+    assert.ok(grupo);
+    await pool.query("UPDATE rutaec.miembros_cooperativa SET cooperativa_id=$1 WHERE usuario_id=$2",[grupo.cooperativa_id,users[0]]);
+    const {rows:[bus]}=await pool.query("INSERT INTO rutaec.buses(cooperativa_id,grupo_id,placa,numero_unidad,color,marca_chasis,marca_carroceria,pisos,capacidad) VALUES($1,$2,'QAP-2828','2828','Blanco','QA','QA',2,4) RETURNING id",[grupo.cooperativa_id,grupo.id]);
+    const cat=await create();
+    const asientos=[1,2].flatMap(piso=>[1,2].map(columna=>({numero:String((piso-1)*2+columna+10),piso,fila:1,columna,categoria:cat.codigo,preferencial:false,accesible:columna===1,activo:true})));
+    const configuraciones=[1,2].map(piso=>({piso,filas:2,columnas:5,pasillo:3,espacios:[{fila:2,columna:4,tipo:piso===1?"ESCALERA":"BANO"}]}));
+    const url=base+"/buses/"+bus.id+"/plano";
+    const req=(method="GET",body?:unknown,user=0,from=origin)=>fetch(url,{method,headers:{Cookie:"rutaec_sesion="+tokens[user],Origin:from,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const body={version:0,asientos,configuraciones};
+    assert.equal((await req("GET",undefined,1)).status,404);
+    assert.equal((await req("PUT",body,3)).status,403);
+    assert.equal((await req("PUT",body,0,"https://ajeno.invalid")).status,403);
+    assert.equal((await req("PUT",{...body,asientos:asientos.map(a=>({...a,columna:3}))})).status,400);
+    const inactive=await create();
+    assert.equal((await api("/"+inactive.codigo,"PUT",{...payload,activa:false,version:inactive.version})).status,200);
+    assert.equal((await req("PUT",{...body,asientos:asientos.map(a=>({...a,categoria:inactive.codigo}))})).status,400);
+    const results=await Promise.all([req("PUT",body),req("PUT",body)]);
+    assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+    const saved=await req();assert.equal(saved.status,200);
+    const d=(await saved.json()).datos;
+    assert.equal(d.version,1);assert.deepEqual(d.configuraciones,configuraciones);
+    assert.deepEqual(d.asientos.map((a:{numero:string})=>a.numero),["1","2","3","4"]);
+    assert.equal((await req("PUT",body)).status,409);
+    const legacy=await fetch(base+"/buses/"+bus.id+"/asientos",{method:"PUT",headers:{Cookie:"rutaec_sesion="+tokens[0],Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({asientos})});
+    assert.equal(legacy.status,409);
+    assert.deepEqual((await (await req()).json()).datos,d);
+  });
+  it("CDCA-28: planos históricos no cambian al editar catálogo",async()=>{
+    const read=async()=> (await pool.query("SELECT to_jsonb(p) AS datos FROM rutaec.planos_viaje p ORDER BY viaje_id")).rows;
+    const before=await read();assert.ok(before.length);
+    const {rows:[v]}=await pool.query("SELECT cooperativa_id FROM rutaec.planos_viaje LIMIT 1");
+    await pool.query("UPDATE rutaec.categorias_asiento SET nombre='QA plano histórico',version=version+1 WHERE cooperativa_id=$1 AND codigo='NORMAL'",[v.cooperativa_id]);
+    assert.deepEqual(await read(),before);
   });
 });

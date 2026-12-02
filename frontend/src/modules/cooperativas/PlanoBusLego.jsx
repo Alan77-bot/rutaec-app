@@ -761,7 +761,7 @@ export default function PlanoBusLego({
                               p = JSON.parse(
                                 e.dataTransfer.getData("text/plain"),
                               );
-                            } catch {}
+                            } catch { /* Conservar la pieza local si el dato arrastrado no es JSON. */ }
                             colocar(p, fila, columna);
                             setArrastre(null);
                             setSobre(null);
