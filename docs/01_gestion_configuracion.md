@@ -12,6 +12,8 @@ El propósito de este plan es establecer las directrices, herramientas y procedi
 ---
 
 ## 2. Elementos de Configuración del Software (SCIs)
+
+El ejercicio académico AD-E01 se prepara mediante [el procedimiento aislado CDCA-43](operaciones/recuperacion-backend-qa.md). Su ejecución y cierre requieren autorización y evidencias reales; preparar los scripts no equivale a recuperar un incidente.
 Se identifican y controlan los siguientes ítems de configuración:
 1. **Código Fuente:** Frontend (React/TypeScript), Backend (Express/TypeScript).
 2. **Esquema de Base de Datos:** `schema.prisma` y scripts SQL de inicialización en `database/init/`.

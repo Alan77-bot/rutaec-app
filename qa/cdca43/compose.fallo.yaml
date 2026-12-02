@@ -1,0 +1,5 @@
+# Solo sobre qa/cdca43/compose.yaml. Simula fallo de arranque sin alterar la imagen ni BD.
+services:
+  backend:
+    command: [node, -e, "console.error('SIMULACION CDCA-43: arranque fallido controlado'); process.exit(43)"]
+    restart: "no"
