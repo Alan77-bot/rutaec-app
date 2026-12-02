@@ -12,13 +12,22 @@ services:
       - ../../database/init/rutaec_catalogo.sql:/docker-entrypoint-initdb.d/02-catalogo.sql:ro
       - ../../database/init/rutaec_configuracion.sql:/docker-entrypoint-initdb.d/03-configuracion.sql:ro
       - ../../database/init/rutaec_ventanilla.sql:/docker-entrypoint-initdb.d/04-ventanilla.sql:ro
-      - ../../database/init/rutaec_codigos_frecuencia.sql:/docker-entrypoint-initdb.d/05-codigos.sql:ro
-      - ../../database/init/rutaec_grupos_frecuencias.sql:/docker-entrypoint-initdb.d/06-grupos.sql:ro
-      - ../../database/init/rutaec_categorias_asiento.sql:/docker-entrypoint-initdb.d/07-categorias.sql:ro
-      - ../../database/init/rutaec_tarifas_frecuencia.sql:/docker-entrypoint-initdb.d/08-tarifas.sql:ro
-      - ../../database/init/rutaec_programaciones.sql:/docker-entrypoint-initdb.d/09-programacion.sql:ro
-      - ../../database/init/rutaec_publicidad.sql:/docker-entrypoint-initdb.d/10-publicidad.sql:ro
-      - ../../database/init/rutaec_publicidad_selecciones.sql:/docker-entrypoint-initdb.d/11-selecciones.sql:ro
+      # Fixtures exclusivamente sintéticos antes de instalar autorizaciones de grupos.
+      - ../../database/scripts/datos_prueba_viajes.sql:/docker-entrypoint-initdb.d/05-datos-sinteticos.sql:ro
+      - ../../database/init/rutaec_codigos_frecuencia.sql:/docker-entrypoint-initdb.d/06-codigos.sql:ro
+      - ../../database/init/rutaec_grupos_frecuencias.sql:/docker-entrypoint-initdb.d/07-grupos.sql:ro
+      - ../../database/init/rutaec_categorias_asiento.sql:/docker-entrypoint-initdb.d/08-categorias.sql:ro
+      - ../../database/init/rutaec_tarifas_frecuencia.sql:/docker-entrypoint-initdb.d/09-tarifas.sql:ro
+      - ../../database/init/rutaec_programaciones.sql:/docker-entrypoint-initdb.d/10-programacion.sql:ro
+      - ../../database/init/rutaec_publicidad.sql:/docker-entrypoint-initdb.d/11-publicidad.sql:ro
+      - ../../database/init/rutaec_publicidad_selecciones.sql:/docker-entrypoint-initdb.d/12-selecciones.sql:ro
+      - ../../database/init/rutaec_rol_chofer.sql:/docker-entrypoint-initdb.d/13-rol-chofer.sql:ro
+      - ../../database/init/rutaec_personal_bus.sql:/docker-entrypoint-initdb.d/14-personal-bus.sql:ro
+      - ../../database/init/rutaec_viajes_chofer.sql:/docker-entrypoint-initdb.d/15-viajes-chofer.sql:ro
+      - ../../database/init/rutaec_planos_bus.sql:/docker-entrypoint-initdb.d/16-planos.sql:ro
+      - ../../database/init/rutaec_flota_historial.sql:/docker-entrypoint-initdb.d/17-flota-historial.sql:ro
+      - ../../database/init/rutaec_numeracion_bus.sql:/docker-entrypoint-initdb.d/18-numeracion.sql:ro
+      - ../../database/init/rutaec_valoraciones.sql:/docker-entrypoint-initdb.d/19-valoraciones.sql:ro
     healthcheck:
       test: [CMD-SHELL, pg_isready -U rutaec_qa -d rutaec_cdca43_qa]
       interval: 3s
@@ -52,6 +61,7 @@ services:
       COMPROBANTES_DIR: /var/lib/rutaec/comprobantes
       PERSONALIZACION_DIR: /var/lib/rutaec/personalizacion
       DOCUMENTOS_DIR: /var/lib/rutaec/documentos
+      RUTAEC_ENSAYO_CDC43: "1"
     ports:
       - "127.0.0.1:53043:3000"
     volumes:
