@@ -129,6 +129,25 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
       assert.deepEqual(after.rows[0],seat);
     } finally { await c.query("ROLLBACK"); c.release(); }
   });
+  it("rechaza snapshot nuevo con categoría inactiva en viaje borrador",async()=>{
+    const c=await pool.connect();
+    try {
+      await c.query("BEGIN");
+      const {rows:[v]}=await c.query("SELECT * FROM rutaec.viajes WHERE estado='PUBLICADO' LIMIT 1");
+      assert.ok(v);
+      const {rows:[agenda]}=await c.query("INSERT INTO rutaec.agenda_bus(cooperativa_id,bus_id,tipo,inicio,fin) SELECT cooperativa_id,bus_id,'VIAJE',inicio+interval '30 days',fin+interval '30 days' FROM rutaec.agenda_bus WHERE id=$1 RETURNING id",[v.agenda_id]);
+      const {rows:[draft]}=await c.query("INSERT INTO rutaec.viajes(cooperativa_id,hoja_ruta_id,frecuencia_id,ruta_id,bus_id,agenda_id,estado,cierre_ventas) VALUES($1,$2,$3,$4,$5,$6,'BORRADOR',$7)",[v.cooperativa_id,v.hoja_ruta_id,v.frecuencia_id,v.ruta_id,v.bus_id,agenda.id,new Date(Date.now()+86400000*29)]).then(async()=>c.query("SELECT id FROM rutaec.viajes WHERE agenda_id=$1",[agenda.id]));
+      assert.ok(draft);
+      await c.query("INSERT INTO rutaec.categorias_asiento(cooperativa_id,codigo,nombre,color,activa) VALUES($1,'QA_INACTIVA','QA inactiva','#123456',false)",[v.cooperativa_id]);
+      const insert=(codigo:string)=>c.query("INSERT INTO rutaec.asientos_viaje(viaje_id,numero,piso,fila,columna,categoria) VALUES($1,'QA1',1,1,1,$2) RETURNING categoria_nombre",[draft.id,codigo]);
+      await c.query("SAVEPOINT negativa");
+      await assert.rejects(insert("QA_INACTIVA"),(e:unknown)=>{const err=e as {code:string;message:string};return err.code==="23514" && /inactiva/.test(err.message);});
+      await c.query("ROLLBACK TO SAVEPOINT negativa");
+      assert.equal((await c.query("SELECT count(*)::int AS n FROM rutaec.asientos_viaje WHERE viaje_id=$1",[draft.id])).rows[0].n,0);
+      const positive=await insert("NORMAL");
+      assert.ok(positive.rows[0].categoria_nombre);
+    } finally { await c.query("ROLLBACK"); c.release(); }
+  });
   it("guarda distribución completa por HTTP y rechaza categorías inválidas sin alterar el plano",async()=>{
     const {rows:[grupo]}=await pool.query("SELECT id,cooperativa_id FROM rutaec.grupos_buses LIMIT 1");
     assert.ok(grupo);
