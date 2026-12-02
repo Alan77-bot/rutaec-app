@@ -6,7 +6,13 @@ export interface DatosBoleto {
   telefono?: string | null;
   cooperativa: string;
   pasajero: { nombres?: string; apellidos?: string };
-  asiento: { numero?: string; piso?: number; categoria?: string };
+  asiento: {
+    numero?: string;
+    piso?: number;
+    categoria?: string;
+    categoria_nombre?: string;
+    categoria_condiciones?: string | null;
+  };
   origen: string;
   destino: string;
   salida: string;
@@ -71,13 +77,16 @@ async function solicitar<T>(ruta: string, cuerpo?: unknown): Promise<T> {
     respuesta = await fetch(`/api/boletos${ruta}`, {
       method: cuerpo === undefined ? "GET" : "POST",
       credentials: "include",
-      headers: cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
+      headers:
+        cuerpo === undefined
+          ? undefined
+          : { "Content-Type": "application/json" },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
     });
   } catch {
     throw new ErrorBoletos(
       "No se pudo conectar con la API. Comprueba que el backend esté encendido.",
-      0
+      0,
     );
   }
 
@@ -86,7 +95,7 @@ async function solicitar<T>(ruta: string, cuerpo?: unknown): Promise<T> {
   if (!respuesta.ok) {
     throw new ErrorBoletos(
       datos?.error ?? "No se pudo completar la solicitud.",
-      respuesta.status
+      respuesta.status,
     );
   }
 
@@ -100,16 +109,24 @@ export const boletosService = {
   },
 
   async obtener(id: string): Promise<Boleto> {
-    const respuesta = await solicitar<{ datos: Boleto }>(`/${encodeURIComponent(id)}`);
+    const respuesta = await solicitar<{ datos: Boleto }>(
+      `/${encodeURIComponent(id)}`,
+    );
     return respuesta.datos;
   },
 
   // Lo usa el personal de la cooperativa al escanear un QR (abordaje).
-  async verificar(codigo: string, viajeId?: string): Promise<RespuestaVerificacion> {
-    const respuesta = await solicitar<{ datos: RespuestaVerificacion }>("/verificar", {
-      codigo,
-      ...(viajeId ? { viajeId } : {}),
-    });
+  async verificar(
+    codigo: string,
+    viajeId?: string,
+  ): Promise<RespuestaVerificacion> {
+    const respuesta = await solicitar<{ datos: RespuestaVerificacion }>(
+      "/verificar",
+      {
+        codigo,
+        ...(viajeId ? { viajeId } : {}),
+      },
+    );
     return respuesta.datos;
   },
 
