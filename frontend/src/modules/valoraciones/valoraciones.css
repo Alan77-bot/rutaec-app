@@ -1,0 +1,110 @@
+.i3-ampliacion {
+  color: var(--tinta, #213448);
+}
+.i3-ampliacion p {
+  line-height: 1.5;
+}
+.i3-cabecera {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.i3-campos {
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.i3-ampliacion label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-weight: 600;
+}
+.i3-ampliacion :is(input, select, textarea) {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid #c6d3df;
+  border-radius: 9px;
+  background: #fff;
+  color: #213448;
+  font: inherit;
+}
+.i3-ampliacion textarea {
+  resize: vertical;
+}
+.i3-ampliacion .i3-check {
+  flex-direction: row;
+  align-items: center;
+}
+.i3-check input {
+  width: 20px;
+  min-height: 20px;
+}
+.i3-acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+.i3-aviso {
+  background: #eff4f9;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+.i3-aviso p {
+  margin: 4px 0 10px;
+}
+.i3-error {
+  background: #fff0f0;
+  color: #922638;
+  border-radius: 10px;
+  padding: 12px;
+}
+.i3-exito {
+  background: #e6f5eb;
+  color: #216442;
+  border-radius: 10px;
+  padding: 12px;
+}
+.i3-opinion {
+  padding: 16px 0;
+  border-bottom: 1px solid #dbe4ed;
+}
+.i3-comentario {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.i3-valoracion {
+  margin-top: 24px;
+}
+.i3-historial {
+  margin-top: 16px;
+  font-size: 0.85rem;
+}
+.i3-opiniones-publicas {
+  margin: 20px 0;
+}
+.i3-ampliacion summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .i3-campos {
+    grid-template-columns: 1fr;
+  }
+  .i3-ampliacion {
+    min-width: 0;
+  }
+  .i3-acciones .btn {
+    max-width: 100%;
+  }
+}

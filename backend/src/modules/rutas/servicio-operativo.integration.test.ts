@@ -31,6 +31,11 @@ describe('CDCA-34: persistencia y rollback en PostgreSQL', { skip: process.env.R
       await pool.query('DELETE FROM rutaec.paradas_ruta WHERE ruta_id IN (SELECT id FROM rutaec.rutas WHERE cooperativa_id=ANY($1::uuid[]))', [coops]);
       await pool.query('DELETE FROM rutaec.rutas WHERE cooperativa_id=ANY($1::uuid[])', [coops]);
       await pool.query('DELETE FROM rutaec.resoluciones WHERE id=ANY($1::uuid[])', [resoluciones]);
+      // El catálogo crea NORMAL/VIP automáticamente al insertar cada cooperativa.
+      // Retirar solo los de estos fixtures antes de eliminar sus cooperativas QA.
+      if ((await pool.query("SELECT to_regclass('rutaec.categorias_asiento') AS tabla")).rows[0].tabla) {
+        await pool.query('DELETE FROM rutaec.categorias_asiento WHERE cooperativa_id=ANY($1::uuid[])', [coops]);
+      }
       await pool.query('DELETE FROM rutaec.cooperativas WHERE id=ANY($1::uuid[])', [coops]);
       await pool.query('DELETE FROM rutaec.terminales WHERE id=ANY($1::uuid[])', [terminales]);
       await pool.end();

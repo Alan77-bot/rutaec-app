@@ -1,0 +1,4 @@
+sessions.json
+node_modules/
+test-results/
+playwright-report/
