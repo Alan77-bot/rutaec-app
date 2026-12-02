@@ -4,7 +4,7 @@ Solicitud: https://yostinpenaloza18052.atlassian.net/browse/CDCA-43
 
 Issue: https://github.com/Alan77-bot/rutaec-app/issues/122
 
-Implementador Jostin; QA independiente prevista Dario Joel. Rama `feature/CDCA-43-simulacion-recuperacion-backend`, sobre los cambios locales anteriores. **Preparado, no ejecutado.** No es un incidente real ni una recuperación de producción. No hay tiempos, pruebas funcionales o resultados exitosos registrados todavía.
+Implementador Jostin; QA independiente prevista Dario Joel. Rama `feature/CDCA-43-simulacion-recuperacion-backend`, sobre los cambios locales anteriores. **Preparación, flujos iniciales y restauración secundaria comprobados el 02/12/2026; caída simulada y recuperación posteriores pendientes de confirmar ventana.** No es un incidente real ni una recuperación de producción. Véase el [informe de preparación](../../qa/cdca43/informe-preparacion-2026-12-02.md).
 
 ## Alcance y autorización
 
@@ -86,6 +86,6 @@ El evento de recuperación de arranque, conteos y huellas **no equivale a aproba
 
 Completar [la plantilla de informe](../../qa/cdca43/informe-plantilla.md) con fechas reales, versión e imagen, decisión, casos T1–T6, evidencias sin secretos, mediciones, causa simulada, medidas preventivas y pendientes. Dario Joel revisa la versión exacta y registra su decisión. Conservar fallos y correcciones, sin presentar la simulación como incidente de producción.
 
-Resultados técnicos actuales: parser PowerShell válido y `docker compose ... config --quiet` válido. **No se ha arrancado QA ni ejecutado respaldo, restauración, fallo o recuperación con este paquete.** Las pruebas se pospusieron por indicación del usuario. Sin push ni PR, aprobación QA o cierre de CDCA-43.
+Resultados al 02/12/2026: parser PowerShell y Compose válidos, comprobación TypeScript del backend y del validador correctas; imagen QA construida y arrancada, flujo API inicial correcto y respaldo restaurado en una segunda base. Coinciden conteos, huellas de ocho tablas críticas y estructura de columnas. Prisma de la imagen lee correctamente la copia restaurada. **Todavía no se indujo el fallo ni se ejecutaron Recuperar/VerificarFlujos.** La aprobación de propuesta de Darío existe en Jira; queda pendiente confirmar la ventana concreta del ensayo. Sin push ni PR, aprobación QA final o cierre de CDCA-43.
 
 Reversión de esta entrega: revertir sus commits por PR. Los scripts no modifican el Compose principal ni el backend habitual. No incluyen borrado automático de contenedores, imágenes, bases o volúmenes; cualquier limpieza posterior debe revisar nombres y conservar evidencias antes de decidir. No utilizar `down -v`, prune ni restauración de una base compartida como parte de este ejercicio.
