@@ -18,6 +18,7 @@ import Resultados from "./modules/reservas/Resultados";
 import Compra from "./modules/reservas/Compra";
 import Boleto from "./modules/boletos/Boleto";
 import Historial from "./modules/boletos/Historial";
+import Abordaje from "./modules/boletos/Abordaje";
 import PanelOficinista from "./modules/pagos/PanelOficinista";
 import PresentarPago from "./modules/pagos/PresentarPago";
 import PanelCoop from "./modules/cooperativas/PanelCoop";
@@ -143,6 +144,8 @@ export default function ViajaYaRoutes() {
               </Protegida>
             }
           />
+
+          <Route path="/abordaje" element={<Protegida roles={["oficinista", "cooperativa", "admin"]}><Abordaje /></Protegida>} />
 
           <Route
             path="/oficinista"
