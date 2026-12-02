@@ -77,5 +77,10 @@ Si el contrato de la vista cambia, solo debe modificarse la consulta de `backend
 
 - Unitarias (`destacadas.test.ts`): frecuencia sin duplicar, orden por cooperativa y hora, varias cooperativas y datos públicos.
 - Consulta SQL: se ejecuta contra una base aislada con `rutaec_schema.sql` y `rutaec_publicidad.sql` aplicados (ver el PR).
+- Regresión de integración (02/12/2026): el router público se monta antes del privado.
+  En PostgreSQL temporal, 14 pruebas pasaron (5 unitarias y 9 API/SQL). La petición real
+  sin sesión devuelve 200; la gestión conserva 401. Se verificaron dos cooperativas
+  sintéticas, tres seleccionadas frente a TODAS, ausencia de duplicados y retirada por
+  frecuencia, cooperativa o ruta inactivas. No acredita QA visual ni datos productivos.
 - **Pendientes** (necesitan PUB-03 integrado y una base QA): desactivar cooperativa/frecuencia/publicidad, permiso vencido,
   dos cooperativas con datos reales, y que la portada reciba lo mismo que seleccionó el gerente.

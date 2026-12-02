@@ -30,13 +30,14 @@ import destacadasRoutes from "../modules/publicidad/destacadas.routes.js";
 const router = Router();
 router.use("/flota", categoriasRoutes);
 router.use("/flota", planosRoutes);
+// La lectura pública debe resolverse antes del router de gestión autenticado.
+router.use("/publicidad", destacadasRoutes);
 router.use("/publicidad", publicidadRoutes);
 
 router.use("/usuarios", usuariosRoutes);
 router.use("/cooperativas", cooperativasRoutes);
 router.use("/flota", guardadoBusRoutes);
 router.use("/ventas", ventanillaRoutes);
-router.use("/publicidad", destacadasRoutes);
 router.use("/buses", busesRoutes);
 router.use("/flota", personalBusRoutes);
 router.use("/pagos", cuentasPagoRoutes);
