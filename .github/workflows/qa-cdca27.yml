@@ -41,6 +41,10 @@ jobs:
           done
       - name: Reutilizar pruebas API y SQL
         run: cd backend && RUTAEC_TEST_CATEGORIAS=1 node --import tsx --test src/modules/buses/categorias.integration.test.ts
+      - name: Regresión de publicidad y backend
+        run: |
+          cd backend
+          RUTAEC_TEST_DB=1 npm test
       - name: Preparar sesiones sintéticas
         run: node backend/qa-cdca27-seed.mjs
       - name: Instalar Playwright aislado

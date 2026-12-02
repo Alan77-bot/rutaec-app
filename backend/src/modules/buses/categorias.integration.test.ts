@@ -192,4 +192,14 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     assert.ok(a);
     assert.equal((await api("/"+a.codigo,"PUT",{...a,activa:false})).status,409);
   });
+  it("QA-24 protege distribución de bus con viajes registrados por HTTP",async()=>{
+    const {rows:[b]}=await pool.query("SELECT b.id,b.cooperativa_id FROM rutaec.buses b JOIN rutaec.viajes v ON v.bus_id=b.id LIMIT 1");
+    assert.ok(b);
+    await pool.query("UPDATE rutaec.miembros_cooperativa SET cooperativa_id=$1 WHERE usuario_id=$2",[b.cooperativa_id,users[0]]);
+    const read=async()=> (await pool.query("SELECT * FROM rutaec.asientos_bus WHERE bus_id=$1 ORDER BY numero",[b.id])).rows;
+    const before=await read();assert.ok(before.length);
+    const asientos=before.map(({numero,piso,fila,columna,categoria,preferencial,accesible,activo})=>({numero,piso,fila,columna,categoria,preferencial,accesible,activo}));
+    const r=await fetch(base+"/buses/"+b.id+"/asientos",{method:"PUT",headers:{Cookie:"rutaec_sesion="+tokens[0],Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({asientos})});
+    assert.equal(r.status,409);assert.match((await r.json()).error,/viajes registrados/);assert.deepEqual(await read(),before);
+  });
 });
