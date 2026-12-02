@@ -9,7 +9,7 @@ import type { AddressInfo } from "node:net";
 describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAEC_TEST_CATEGORIAS !== "1" }, () => {
   let pool: Pool, server: Server, base: string;
   const coops = [randomUUID(), randomUUID()];
-  const users = [randomUUID(), randomUUID(), randomUUID()];
+  const users = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
   const tokens = users.map(() => randomBytes(32).toString("hex"));
   const origin = "http://localhost:5173";
   const payload = { nombre: "Ejecutivo", color: "#123456", condiciones: "QA", activa: true };
@@ -26,14 +26,15 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     assert.match(url.pathname, /_cdca27_pruebas$/);
     assert.ok(["localhost","127.0.0.1"].includes(url.hostname));
     pool = new Pool({connectionString:url.toString(),max:5});
-    await pool.query("INSERT INTO rutaec.roles(codigo,nombre) VALUES('GERENTE','Gerente'),('ADMINISTRADOR','Administrador') ON CONFLICT DO NOTHING");
+    await pool.query("INSERT INTO rutaec.roles(codigo,nombre) VALUES('GERENTE','Gerente'),('ADMINISTRADOR','Administrador'),('OFICINISTA','Oficinista') ON CONFLICT DO NOTHING");
     for (let i=0;i<2;i++) {
       await pool.query("INSERT INTO rutaec.cooperativas(id,ruc,razon_social,nombre_comercial,correo,telefono,direccion) VALUES($1,$2,'QA CATEGORIAS','QA Categorias',$3,'0000000000','Aislado')",[coops[i],String(BigInt("0x"+coops[i].replaceAll("-","").slice(0,10))).padStart(13,"0"),"qa-"+coops[i]+"@rutaec.test"]);
     }
-    for (let i=0;i<3;i++) {
+    for (let i=0;i<4;i++) {
       await pool.query("INSERT INTO rutaec.usuarios(id,correo,nombres,apellidos,tipo_documento,numero_documento,telefono,password_hash,correo_verificado_en) VALUES($1,$2,'QA Categorias',$3,'OTRO',$4,'0000000000','!sin-acceso',clock_timestamp())",[users[i],"qa-"+users[i]+"@rutaec.test",String(i),users[i]]);
       await pool.query("INSERT INTO rutaec.tokens_acceso(usuario_id,proposito,token_hash,vence_en) VALUES($1,'REFRESH',$2,clock_timestamp()+interval '1 hour')",[users[i],createHash("sha256").update(tokens[i]!).digest("hex")]);
       if(i<2) await pool.query("INSERT INTO rutaec.miembros_cooperativa(cooperativa_id,usuario_id,rol) VALUES($1,$2,'GERENTE')",[coops[i],users[i]]);
+      else if(i===3) await pool.query("INSERT INTO rutaec.miembros_cooperativa(cooperativa_id,usuario_id,rol) VALUES($1,$2,\'OFICINISTA\')",[coops[0],users[i]]);
       else await pool.query("INSERT INTO rutaec.roles_globales(usuario_id,rol) VALUES($1,'ADMINISTRADOR')",[users[i]]);
     }
     process.env.FRONTEND_URL=origin;
@@ -79,6 +80,27 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     assert.equal(r.status,200);
     const q=await pool.query("SELECT activa FROM rutaec.categorias_asiento WHERE cooperativa_id=$1 AND codigo=$2",[coops[0],a.codigo]);
     assert.equal(q.rows[0].activa,false);
+  });
+  it("rechaza lectura y escritura de oficinista",async()=>{
+    assert.equal((await api("","GET",undefined,3)).status,403);
+    assert.equal((await api("","POST",payload,3)).status,403);
+    assert.equal((await api("/NORMAL","PUT",{...payload,version:1},3)).status,403);
+  });
+  it("conserva filas históricas al editar el catálogo",async()=>{
+    const q=await pool.query("SELECT v.cooperativa_id,a.categoria FROM rutaec.asientos_viaje a JOIN rutaec.viajes v ON v.id=a.viaje_id LIMIT 1");
+    assert.ok(q.rowCount);
+    const row=q.rows[0];
+    const snapshot=async()=> (await pool.query("SELECT to_jsonb(a) AS datos FROM rutaec.asientos_viaje a JOIN rutaec.viajes v ON v.id=a.viaje_id WHERE v.cooperativa_id=$1 ORDER BY a.viaje_id,a.id",[row.cooperativa_id])).rows;
+    const compras=async()=> (await pool.query("SELECT to_jsonb(d) AS datos FROM rutaec.detalle_compra d JOIN rutaec.viajes v ON v.id=d.viaje_id WHERE v.cooperativa_id=$1 ORDER BY to_jsonb(d)::text",[row.cooperativa_id])).rows;
+    const antes=await snapshot(), detalles=await compras();
+    await pool.query("UPDATE rutaec.categorias_asiento SET nombre='Histórico QA',version=version+1 WHERE cooperativa_id=$1 AND codigo=$2",[row.cooperativa_id,row.categoria]);
+    assert.deepEqual(await snapshot(),antes);
+    assert.deepEqual(await compras(),detalles);
+  });
+  it("serializa dos ediciones con la misma versión",async()=>{
+    const a=await create();
+    const respuestas=await Promise.all([api("/"+a.codigo,"PUT",{...payload,nombre:"A",version:a.version}),api("/"+a.codigo,"PUT",{...payload,nombre:"B",version:a.version})]);
+    assert.deepEqual(respuestas.map(r=>r.status).sort(),[200,409]);
   });
   it("rechaza desactivar una categoría usada por la flota existente",async()=>{
     const q=await pool.query("SELECT b.cooperativa_id,a.categoria FROM rutaec.asientos_bus a JOIN rutaec.buses b ON b.id=a.bus_id LIMIT 1");

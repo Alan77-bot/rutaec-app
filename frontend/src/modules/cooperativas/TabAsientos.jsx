@@ -1,6 +1,7 @@
 import { generarAsientos } from './asientos.distribucion'
 import { useEffect, useMemo, useState } from "react";
 import { busesService } from "./services/buses.service";
+import { flota } from "./services/flota.service";
 import ModalAsientos from "./ModalAsientos";
 
 const TIPOS = {
@@ -95,6 +96,15 @@ function capacidadDelPlano(configuraciones) {
 }
 
 export default function TabAsientos({ cooperativaId }) {
+  const [categorias, setCategorias] = useState([]);
+  const [estadoCategorias, setEstadoCategorias] = useState("cargando");
+  useEffect(() => {
+    const control = new AbortController();
+    flota("/categorias", "GET", undefined, control.signal)
+      .then(datos => { if (!control.signal.aborted) { setCategorias(datos.filter(c => c.activa)); setEstadoCategorias("listo"); } })
+      .catch(() => { if (!control.signal.aborted) { setCategorias([]); setEstadoCategorias("error"); } });
+    return () => control.abort();
+  }, [cooperativaId]);
   const [buses, setBuses] = useState([]);
   const [busId, setBusId] = useState("");
   const [asientos, setAsientos] = useState([]);
@@ -484,6 +494,9 @@ export default function TabAsientos({ cooperativaId }) {
 
   function aplicarAsiento() {
     if (!seleccion) return;
+    if (estadoCategorias !== "listo" || !categorias.some(c => c.codigo === seleccion.categoria)) {
+      setError("Selecciona una categoría activa."); return;
+    }
 
     const piso=Number(seleccion.piso),fila=Number(seleccion.fila),columna=Number(seleccion.columna);
     const destino=configuraciones.find(c=>c.piso===piso);
@@ -541,7 +554,9 @@ export default function TabAsientos({ cooperativaId }) {
   }
 
   function ejecutarGeneracion() {
-    const nuevos = generarAsientos(capacidad, configuraciones);
+    const predeterminada = categorias.find(c => c.codigo === "NORMAL") || categorias[0];
+    if (estadoCategorias !== "listo" || !predeterminada) { setError("No hay categorías activas disponibles."); return; }
+    const nuevos = generarAsientos(capacidad, configuraciones).map(a => ({ ...a, categoria: predeterminada.codigo }));
     if (nuevos.length !== capacidad) { setError("Amplía las filas de cada piso para distribuir la capacidad entre todos los pisos."); return; }
     setAsientos(nuevos);
     setCambios(true);
@@ -551,6 +566,9 @@ export default function TabAsientos({ cooperativaId }) {
 
   async function guardar() {
     if (!bus || !asientos.length) return;
+    if (estadoCategorias !== "listo" || asientos.some(a => !categorias.some(c => c.codigo === a.categoria))) {
+      setError("Revisa las categorías activas antes de guardar."); setModal(null); return;
+    }
 
     if (!validacionPlano.valido) {
       setError(
@@ -666,6 +684,7 @@ export default function TabAsientos({ cooperativaId }) {
         </div>
       )}
 
+      {estadoCategorias !== "listo" && <p role="status">{estadoCategorias === "error" ? "No se pudo cargar el catálogo. Vuelve a abrir el editor." : "Cargando categorías..."}</p>}
       {mensaje && (
         <div role="status" style={{
           ...estilo.panel,
@@ -1302,7 +1321,7 @@ export default function TabAsientos({ cooperativaId }) {
         >
           {error && <p role="alert">{error}</p>}
           <div className="barra-filtros"><label>Piso<select value={seleccion.piso} onChange={e=>setSeleccion(v=>({...v,piso:Number(e.target.value)}))}>{configuraciones.map(c=><option key={c.piso} value={c.piso}>Piso {c.piso}</option>)}</select></label><label>Fila<input type="number" min="1" value={seleccion.fila} onChange={e=>setSeleccion(v=>({...v,fila:Number(e.target.value)}))}/></label><label>Columna<input type="number" min="1" value={seleccion.columna} onChange={e=>setSeleccion(v=>({...v,columna:Number(e.target.value)}))}/></label></div><small>Si la posición está ocupada, ambos asientos intercambian su ubicación.</small>
-          <label>Categoría<select style={estilo.input} value={seleccion.categoria} onChange={e => setSeleccion(s => ({ ...s, categoria: e.target.value }))}><option value="NORMAL">Normal</option><option value="VIP">VIP</option></select></label>
+          <label>Categoría<select style={estilo.input} value={seleccion.categoria} onChange={e => setSeleccion(s => ({ ...s, categoria: e.target.value }))}>{!categorias.some(c => c.codigo === seleccion.categoria) && <option value={seleccion.categoria} disabled>Selecciona una categoría activa</option>}{categorias.map(c => <option key={c.codigo} value={c.codigo}>{c.nombre}</option>)}</select></label>
           {[
             ["preferencial", "Preferencial"],
             ["accesible", "Accesible"],
