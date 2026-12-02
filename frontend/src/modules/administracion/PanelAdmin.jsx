@@ -1,3 +1,4 @@
+import PublicidadCooperativa from "./PublicidadCooperativa";
 import { useSearchParams } from 'react-router-dom'
 import { apartadosAdmin } from '../../data/apartados'
 import Dialogo from '../../components/ui/Dialogo'
@@ -20,6 +21,7 @@ const COLORES = ['#145DA0','#16324F','#2563EB','#7C3AED','#DB2777','#DC2626','#E
 
 
 function Cooperativas() {
+  const [publicidad, setPublicidad] = useState(null)
   const [cooperativas, setCooperativas] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -208,6 +210,7 @@ const [errorEliminar, setErrorEliminar] = useState('')
               </td>
               <td>
                 <div className="coops-acciones">
+                  <button type="button" className="btn-link" onClick={() => setPublicidad(c)}>Publicidad</button>
                   <button
                     type="button"
                     className="btn-link"
@@ -268,6 +271,7 @@ const [errorEliminar, setErrorEliminar] = useState('')
   </section>
 </div>
 
+{publicidad && <PublicidadCooperativa cooperativa={publicidad} onClose={() => setPublicidad(null)} />}
 {/* MODAL DE REGISTRO */}
 {mostrarRegistro && (
   <Dialogo overlayProps={{"className": "modal-overlay"}} panelProps={{"className": "modal-contenido modal-cooperativa", "role": "dialog", "aria-modal": "true", "aria-labelledby": "titulo-registro-coop"}}>
