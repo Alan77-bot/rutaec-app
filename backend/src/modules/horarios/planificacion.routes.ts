@@ -6,14 +6,28 @@ import { fechasDeOperacion, hoyEn } from './horarios.programacion.js';
 import { validarProgramacionConfigurada } from './horarios.validacion.js';
 import { ErrorHorarios } from './horarios.service.js';
 import { listarBuses, listarViajes, programarViajes } from './horarios.viajes.js';
+import { consultarMatriz, rangoMatriz } from './matriz.service.js';
 
 const router = Router();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 router.use('/planificacion', ...autenticar, autorizarRoles('cooperativa'));
+router.get('/planificacion/grupos',async(_req,res)=>{
+  const coop=res.locals.sesion.coopId;
+  if(!coop) throw new ErrorHorarios(403,'Cooperativa no asignada.');
+  const grupos=await prisma.grupos_buses.findMany({where:{cooperativa_id:coop},select:{id:true,nombre:true,tipo:true,activo:true},orderBy:{nombre:'asc'}});
+  res.json({datos:grupos});
+});
 router.get('/planificacion', async (req, res) => {
   const coop = res.locals.sesion.coopId;
   if (!coop) throw new ErrorHorarios(403,'Cooperativa no asignada.');
   const desde = String(req.query.desde || hoyEn('America/Guayaquil')), hasta = String(req.query.hasta || desde);
+  rangoMatriz(desde,hasta);
+  if(req.query.grupo_id!==undefined) {
+    const grupoId=String(req.query.grupo_id);
+    if(!uuid.test(grupoId)) throw new ErrorHorarios(400,'Selecciona un grupo válido');
+    const [matriz,buses]=await Promise.all([consultarMatriz(coop,grupoId,desde,hasta),listarBuses(coop)]);
+    res.json({datos:{...matriz,buses:buses.filter(b=>b.grupo_id===grupoId)}});return;
+  }
   const inicio = new Date(desde + 'T00:00:00-05:00'), fin = new Date(hasta + 'T23:59:59-05:00');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(desde) || !/^\d{4}-\d{2}-\d{2}$/.test(hasta) || !Number.isFinite(+inicio) || !Number.isFinite(+fin) || fin < inicio || +fin - +inicio > 32 * 86400000) throw new ErrorHorarios(400,'Selecciona un rango de hasta 31 días.');
   const [buses, viajes, agenda] = await Promise.all([
