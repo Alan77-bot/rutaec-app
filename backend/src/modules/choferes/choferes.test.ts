@@ -23,6 +23,7 @@ describe("registro de choferes", () => {
 
   it("valida correo, cédula, celular y contraseña", async () => {
     await assert.rejects(registrarChofer(COOP, { ...valido, correo: "sin-arroba" }), /correo/);
+    await assert.rejects(registrarChofer(COOP, { ...valido, correo: "marco@uta..edu.ec" }), /correo/);
     await assert.rejects(registrarChofer(COOP, { ...valido, numero_documento: "12345" }), /cédula/);
     await assert.rejects(registrarChofer(COOP, { ...valido, telefono: "0712345678" }), /celular/);
     await assert.rejects(registrarChofer(COOP, { ...valido, clave: "corta" }), /12 caracteres/);

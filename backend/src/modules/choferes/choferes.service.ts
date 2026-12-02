@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
 import { ErrorAutenticacion } from "../usuarios/usuarios.service.js";
+import { esCorreoValido } from "../usuarios/correo.validacion.js";
 
 // El gerente administra a los choferes de su cooperativa con las mismas reglas que
 // a sus oficinistas: cuenta propia, correo por verificar y una sola cooperativa activa.
@@ -86,7 +87,7 @@ export async function registrarChofer(cooperativaId: string, entrada: unknown) {
   const telefono = texto("telefono", 10);
   const clave = datos.clave;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+  if (!esCorreoValido(correo)) {
     throw new ErrorAutenticacion(400, "El correo no es válido.");
   }
   if (!/^\d{10}$/.test(numeroDocumento)) {
