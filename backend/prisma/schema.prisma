@@ -9,6 +9,47 @@ datasource db {
   schemas  = ["rutaec"]
 }
 
+// CDCA-40: las claves foráneas, checks y protección de publicados se instalan en rutaec_programaciones.sql.
+model programaciones {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cooperativa_id String @db.Uuid
+  grupo_id String @db.Uuid
+  desde DateTime @db.Date
+  hasta DateTime @db.Date
+  estado String @default("BORRADOR")
+  version Int @default(1)
+  clave_guardado String @db.Uuid
+  clave_publicacion String? @db.Uuid
+  entrada Json
+  propuesta Json
+  creado_por String @db.Uuid
+  actualizado_por String @db.Uuid
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  actualizado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  publicado_en DateTime? @db.Timestamptz(6)
+  cooperativas cooperativas @relation(fields:[cooperativa_id],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  grupos_buses grupos_buses @relation(fields:[grupo_id,cooperativa_id],references:[id,cooperativa_id],onDelete:NoAction,onUpdate:NoAction)
+  creador usuarios @relation("programacion_creador",fields:[creado_por],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  editor usuarios @relation("programacion_editor",fields:[actualizado_por],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  programacion_viajes programacion_viajes[]
+  @@unique([id,cooperativa_id])
+  @@unique([cooperativa_id,clave_guardado])
+  @@unique([cooperativa_id,clave_publicacion])
+  @@unique([grupo_id,desde,hasta])
+  @@schema("rutaec")
+}
+model programacion_viajes {
+  programacion_id String @db.Uuid
+  cooperativa_id String @db.Uuid
+  fecha DateTime @db.Date
+  posicion Int
+  viaje_id String @unique @db.Uuid
+  programaciones programaciones @relation(fields:[programacion_id,cooperativa_id],references:[id,cooperativa_id],onDelete:NoAction,onUpdate:NoAction)
+  viajes viajes @relation(fields:[viaje_id,cooperativa_id],references:[id,cooperativa_id],onDelete:NoAction,onUpdate:NoAction)
+  @@id([programacion_id,fecha,posicion])
+  @@schema("rutaec")
+}
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model agenda_bus {
   id             String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -259,6 +300,7 @@ model categorias_asiento {
 }
 
 model cooperativas {
+  programaciones programaciones[]
   id                                              String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   ruc                                             String                   @unique @db.Char(13)
   razon_social                                    String
@@ -480,6 +522,7 @@ model tarifas_frecuencia {
 }
 
 model grupos_buses {
+  programaciones programaciones[]
   id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   cooperativa_id String       @db.Uuid
   nombre         String
@@ -884,6 +927,8 @@ model tokens_acceso {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model usuarios {
+  programaciones_creadas programaciones[] @relation("programacion_creador")
+  programaciones_actualizadas programaciones[] @relation("programacion_editor")
   id                                           String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   correo                                       String
   nombres                                      String
@@ -955,6 +1000,7 @@ model versiones_esquema {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model viajes {
+  programacion_viajes programacion_viajes[]
   id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   cooperativa_id     String           @db.Uuid
   hoja_ruta_id       String           @db.Uuid
