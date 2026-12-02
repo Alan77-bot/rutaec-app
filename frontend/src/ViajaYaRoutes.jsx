@@ -146,7 +146,7 @@ export default function ViajaYaRoutes() {
             }
           />
 
-          <Route path="/abordaje" element={<Protegida roles={["oficinista", "cooperativa", "admin"]}><Abordaje /></Protegida>} />
+          <Route path="/abordaje" element={<Protegida roles={["oficinista", "cooperativa", "admin", "chofer"]}><Abordaje /></Protegida>} />
 
           <Route
             path="/oficinista"

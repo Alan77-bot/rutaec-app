@@ -12,7 +12,7 @@ export class ErrorBoleto extends Error {
 // Datos mínimos de la sesión que usa este módulo (los entrega el login).
 export type SesionBoletos = {
   id: string;
-  rol: "admin" | "cooperativa" | "oficinista" | "usuario";
+  rol: "admin" | "cooperativa" | "oficinista" | "usuario" | "chofer";
   coopId: string | null;
 };
 

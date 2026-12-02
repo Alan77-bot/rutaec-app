@@ -13,9 +13,9 @@ test('el chofer entra directo a su panel y cuenta como personal', () => {
   assert.equal(esPersonal('chofer'), true);
 });
 
-test('el chofer solo ve su panel y su cuenta en el menú', () => {
+test('el chofer ve su panel, abordaje y perfil en el menú', () => {
   const enlaces = navegacionPorRol('chofer').flatMap(g => g.opciones.map(o => o.to));
-  assert.deepEqual(enlaces, ['/chofer', '/perfil']);
+  assert.deepEqual(enlaces, ['/chofer', '/abordaje', '/perfil']);
   assert.equal(enlaceActivo('/chofer', '/chofer', ''), true);
 });
 

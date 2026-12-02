@@ -11,5 +11,5 @@ test('el escáner exige viaje, distingue la falta de conexión y ofrece código 
   assert.match(pantalla, /Confirmar código/)
   assert.match(pantalla, /permiso denegado/)
   const rutas = leer('../src/ViajaYaRoutes.jsx')
-  assert.match(rutas, /path="\/abordaje"[^]*?roles=\{\["oficinista", "cooperativa", "admin"\]\}/)
+  assert.match(rutas, /path="\/abordaje"[^]*?roles=\{\["oficinista", "cooperativa", "admin", "chofer"\]\}/)
 })
