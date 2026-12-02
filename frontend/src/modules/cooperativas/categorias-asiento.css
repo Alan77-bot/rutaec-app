@@ -1,0 +1,82 @@
+.flota-flex {
+  max-width: 1150px;
+  margin: 0 auto;
+  color: var(--texto, #17243a);
+}
+.flota-flex p {
+  line-height: 1.55;
+}
+.flota-flex label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.flota-flex input,
+.flota-flex select {
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem;
+  border: 1px solid #bdcddd;
+  border-radius: 8px;
+  background: #fff;
+  color: #17243a;
+  font: inherit;
+}
+.flota-flex input[type="color"] {
+  max-width: 120px;
+  padding: 4px;
+}
+.flota-flex .ff-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ff-check input {
+  width: 20px;
+  min-height: 20px;
+}
+.ff-card {
+  padding: 20px;
+  border: 1px solid #d6e0eb;
+  background: white;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.ff-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.ff-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 12px;
+}
+.ff-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.ff-color {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  margin-right: 8px;
+}
+.flota-flex [role="alert"] {
+  padding: 12px;
+  background: #fff0f0;
+  border: 1px solid #efb3b3;
+  border-radius: 10px;
+  color: #8b1524;
+}
+.flota-flex [role="status"] {
+  padding: 12px;
+  background: #e9f5ef;
+  border-radius: 10px;
+}
