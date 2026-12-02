@@ -50,7 +50,7 @@ export async function guardarServicioOperativo(cuerpo: unknown, actor: ActorRuta
   // La validación completa se hace antes de escribir. Para una ruta nueva se sustituye este ID dentro de la transacción.
   let frecuencia;
   try {
-    frecuencia = validarFrecuencia({ ...(entrada.frecuencia as object), ruta_id: rutaId ?? actor.coopId });
+    frecuencia = validarFrecuencia({ ...(entrada.frecuencia as object), codigo: 'AUTOMATICO', ruta_id: rutaId ?? actor.coopId });
   } catch (error) {
     throw new ErrorRutas(400, (error as Error).message);
   }
@@ -94,7 +94,7 @@ export async function guardarServicioOperativo(cuerpo: unknown, actor: ActorRuta
       }
       await verificarReferencias(cooperativaId, idRuta, datosFrecuencia.resolucion_id, tx);
       const datos = {
-        codigo: datosFrecuencia.codigo, ruta_id: idRuta, resolucion_id: datosFrecuencia.resolucion_id,
+        ruta_id: idRuta, resolucion_id: datosFrecuencia.resolucion_id,
         hora_salida: new Date(`1970-01-01T${datosFrecuencia.hora_salida}:00.000Z`),
         ...(datosFrecuencia.activa !== undefined ? { activa: datosFrecuencia.activa } : {}),
       };

@@ -427,7 +427,7 @@ model eventos_salida {
 model frecuencias {
   id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   cooperativa_id  String            @db.Uuid
-  codigo          String
+  codigo          String            @default(dbgenerated("rutaec.siguiente_codigo_frecuencia()"))
   ruta_id         String            @db.Uuid
   resolucion_id   String            @db.Uuid
   hora_salida     DateTime          @db.Time(6)

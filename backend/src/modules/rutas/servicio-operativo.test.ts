@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { prisma } from '../../lib/prisma.js';
-import { guardarServicioOperativo } from './servicio-operativo.service.js';
+import { guardarServicioOperativo, eliminarRegistroSinUso } from './servicio-operativo.service.js';
 import { listarFrecuencias } from '../horarios/horarios.service.js';
 
 const COOP = '550e8400-e29b-41d4-a716-446655440000';
@@ -93,7 +93,7 @@ test('un fallo de persistencia de días no confirma ni ruta ni frecuencia', asyn
   assert.deepEqual(db.confirmadas(), []);
 });
 test('rechaza formatos y días inválidos antes de iniciar escrituras', async () => {
-  for (const cambio of [{ codigo: '' }, { dias: [] }, { dias: [1, 1] }, { hora_salida: '25:00' }]) {
+  for (const cambio of [{ dias: [] }, { dias: [1, 1] }, { hora_salida: '25:00' }]) {
     const entrada = cuerpo(); Object.assign(entrada.frecuencia, cambio);
     await assert.rejects(guardarServicioOperativo(entrada, actor), { estado: 400 });
   }
@@ -139,4 +139,14 @@ test('rechaza cambiar el recorrido utilizado o sustituir la ruta de una frecuenc
   await assert.rejects(guardarServicioOperativo(entrada, actor, FRECUENCIA), { estado: 409 });
   await assert.rejects(guardarServicioOperativo({ ...cuerpo(), ruta_id: OTRA }, actor, FRECUENCIA), { estado: 409 });
   assert.deepEqual(db.escrituras, []);
+});
+test('una frecuencia con viajes nunca elimina sus días ni su histórico', async () => {
+  let escrituras = 0;
+  prisma.$transaction = (async (trabajo: (tx: unknown) => Promise<unknown>) => trabajo({
+    frecuencias: { findUnique: async () => ({ cooperativa_id: COOP }), delete: async () => { escrituras++; } },
+    viajes: { count: async () => 1 },
+    dias_frecuencia: { deleteMany: async () => { escrituras++; } },
+  })) as typeof prisma.$transaction;
+  await assert.rejects(eliminarRegistroSinUso('frecuencia', FRECUENCIA, actor), { estado: 409 });
+  assert.equal(escrituras, 0);
 });

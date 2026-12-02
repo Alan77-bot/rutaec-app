@@ -33,7 +33,6 @@ Cuerpo de POST y PUT:
     ]
   },
   "frecuencia": {
-    "codigo": "AMB-LAT-2330",
     "resolucion_id": "UUID de resolución vigente de la cooperativa",
     "hora_salida": "23:30",
     "dias": [1, 2, 3, 4, 5]
@@ -41,7 +40,7 @@ Cuerpo de POST y PUT:
 }
 ```
 
-Respuesta: `201` en alta o `200` en edición, con `datos: {ruta_id, frecuencia_id}`. Los UUID del ejemplo son descripciones: sustituirlos por identificadores reales del catálogo. El código sigue siendo manual; su automatización corresponde a CDCA-35.
+Respuesta: `201` en alta o `200` en edición, con `datos: {ruta_id, frecuencia_id}`. Los UUID del ejemplo son descripciones: sustituirlos por identificadores reales del catálogo. Con CDCA-35 el código se asigna en PostgreSQL al guardar; no se acepta su elección manual ni se cambia al editar. Aplicar la migración documentada en [CC-02](../pruebas/CDCA-35-codigo-frecuencia.md).
 
 Todas las escrituras usan una transacción serializable: recorrido, paradas, frecuencia y días se confirman juntos. Una resolución inválida, un código duplicado o un fallo al escribir días aborta el conjunto. La cooperativa se obtiene de la sesión; los identificadores de otras cooperativas se rechazan. Los permisos de embarque/desembarque de las paradas existentes se conservan.
 
