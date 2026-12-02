@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { ROLES } from '../../data/usuarios'
 import CoopLogo from '../../components/CoopLogo'
+import GestionValoraciones from "../valoraciones/GestionValoraciones"
 import GestionUsuariosGerentes from './GestionUsuariosGerentes'
 import GestionCatalogo from '../../components/GestionCatalogo'
 import {
@@ -671,6 +672,7 @@ export default function PanelAdmin() {
       {tab === 'coops' && <Cooperativas />}
       {tab === 'users' && <GestionUsuariosGerentes />}
       {tab === 'config' && <Configuracion />}
+      {tab === 'opiniones' && <GestionValoraciones />}
       {tab === 'politicas' && <GestionCatalogo recurso="politicas" />}
     </div>
   )

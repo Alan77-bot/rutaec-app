@@ -5,7 +5,7 @@ import {
   type ViajeEncontrado,
 } from "./reservas.service.js";
 
-export type CategoriaAsiento = "NORMAL" | "VIP";
+export type CategoriaAsiento = string;
 
 export type AsientoDisponible = {
   id: string;
@@ -14,6 +14,10 @@ export type AsientoDisponible = {
   fila: number;
   columna: number;
   categoria: CategoriaAsiento;
+  categoria_nombre?: string;
+  categoria_color?: string;
+  categoria_condiciones?: string | null;
+  categoria_version?: number | null;
   accesible: boolean;
   preferencial: boolean;
   estado: "LIBRE" | "OCUPADO" | "RETENIDO" | "NO_VENDIBLE";
@@ -46,7 +50,7 @@ export type TramoPasajero = {
 export async function listarAsientosViaje(
   viajeId: string,
   tramo: TramoPasajero,
-  bd: ClienteBd = prisma
+  bd: ClienteBd = prisma,
 ): Promise<AsientoDisponible[]> {
   return bd.$queryRaw<AsientoDisponible[]>`
     SELECT
@@ -56,6 +60,10 @@ export async function listarAsientosViaje(
       s.fila::int AS fila,
       s.columna::int AS columna,
       s.categoria AS categoria,
+      COALESCE(s.categoria_nombre,s.categoria) AS categoria_nombre,
+      COALESCE(s.categoria_color,CASE s.categoria WHEN 'VIP' THEN '#8a5500' ELSE '#1d3f68' END) AS categoria_color,
+      s.categoria_condiciones,
+      s.categoria_version,
       s.accesible AS accesible,
       s.preferencial AS preferencial,
       CASE
@@ -117,9 +125,42 @@ export type DisponibilidadViaje = {
   recorrido: ParadaViaje[];
   resumen: ResumenAsientos;
   asientos: AsientoConPrecio[];
+  plano: PlanoViaje | null;
 };
 
-export function resumirAsientos(asientos: { estado: AsientoDisponible["estado"] }[]): ResumenAsientos {
+export type PlanoViaje = {
+  configuraciones: {
+    piso: number;
+    filas: number;
+    columnas: number;
+    pasillo: number;
+    asientoAyudante?: boolean;
+    espacios: { fila: number; columna: number; tipo: string }[];
+  }[];
+  categorias: {
+    codigo: string;
+    nombre: string;
+    color: string;
+    condiciones: string | null;
+    version: number | null;
+  }[];
+  origen: "PLANO_BUS" | "ASIENTOS_HISTORICOS";
+  version_plano_bus: number | null;
+};
+
+export async function obtenerPlanoViaje(
+  viajeId: string,
+  bd: ClienteBd = prisma,
+): Promise<PlanoViaje | null> {
+  const [plano] = await bd.$queryRaw<
+    PlanoViaje[]
+  >`SELECT configuraciones,categorias,origen,version_plano_bus FROM rutaec.planos_viaje WHERE viaje_id=${viajeId}::uuid`;
+  return plano ?? null;
+}
+
+export function resumirAsientos(
+  asientos: { estado: AsientoDisponible["estado"] }[],
+): ResumenAsientos {
   const cuenta = (estado: AsientoDisponible["estado"]) =>
     asientos.filter((a) => a.estado === estado).length;
 
@@ -135,7 +176,7 @@ export function resumirAsientos(asientos: { estado: AsientoDisponible["estado"] 
 /** Recorrido completo de un viaje, en orden, con la ciudad de cada parada. */
 export async function listarRecorridoViaje(
   viajeId: string,
-  bd: ClienteBd = prisma
+  bd: ClienteBd = prisma,
 ): Promise<ParadaViaje[]> {
   return bd.$queryRaw<ParadaViaje[]>`
     SELECT
@@ -163,28 +204,30 @@ export async function obtenerDisponibilidad(
   viajeId: string,
   origen: string,
   destino: string,
-  bd: ClienteBd = prisma
+  bd: ClienteBd = prisma,
 ): Promise<DisponibilidadViaje | null> {
   const viaje = await buscarViajePorId(viajeId, origen, destino, bd);
 
   if (!viaje) return null;
 
-  const [recorrido, asientos] = await Promise.all([
+  const [recorrido, asientos, plano] = await Promise.all([
     listarRecorridoViaje(viajeId, bd),
     listarAsientosViaje(
       viajeId,
       { origenOrden: viaje.origen_orden, destinoOrden: viaje.destino_orden },
-      bd
+      bd,
     ),
+    obtenerPlanoViaje(viajeId, bd),
   ]);
 
   const precioPorCategoria = new Map(
-    viaje.tarifas.map((t) => [t.categoria, Number(t.importe)])
+    viaje.tarifas.map((t) => [t.categoria, Number(t.importe)]),
   );
 
   return {
     viaje,
     recorrido,
+    plano,
     resumen: resumirAsientos(asientos),
     asientos: asientos.map((a) => ({
       ...a,

@@ -175,6 +175,11 @@ export async function programarViajes(
   if (bus.asientos_bus.some((a) => a.piso > bus.pisos)) {
     throw new ErrorHorarios(400, "El bus tiene asientos en un piso que no existe");
   }
+  // Contrato con tarifas del líder: no publicar asientos sin una tarifa compatible.
+  // Retirar este guard cuando la programación reciba tarifas por código del catálogo.
+  if (bus.asientos_bus.some(a => !['NORMAL','VIP'].includes(a.categoria))) {
+    throw new ErrorHorarios(400, 'Este bus usa categorías personalizadas. La programación debe incorporar sus tarifas por categoría antes de publicar el viaje.');
+  }
   const tieneVip = bus.asientos_bus.some((a) => a.categoria === "VIP");
 
   const paradas = frecuencia.rutas.paradas_ruta;
