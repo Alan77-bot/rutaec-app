@@ -17,7 +17,7 @@ describe('operaciones reales de perfil, pagos y revisiones',{skip:process.env.RU
     return {status:r.status,b,cookie:r.headers.get('set-cookie')?.split(';')[0]??''};
   }
   async function entrar(c:Cuenta){const r=await pedir(null,'/usuarios/login','POST',{correo:c.correo,clave:c.clave});assert.equal(r.status,200,JSON.stringify(r.b));c.cookie=r.cookie;}
-  async function cuenta(rol:'CLIENTE'|'OFICINISTA'){
+  async function cuenta(rol:'CLIENTE'|'OFICINISTA'|'CHOFER'){
     const clave=randomBytes(12).toString('hex');const correo=`qa.operaciones.${randomUUID()}@rutaec.example`;
     const u=await prisma.usuarios.create({data:{correo,nombres:'QA',apellidos:'Operaciones',tipo_documento:'OTRO',pais_documento:'EC',numero_documento:'QA-'+randomUUID(),telefono:'0990000000',password_hash:await bcrypt.hash(clave,12),activo:true,correo_verificado_en:new Date(),...(rol==='CLIENTE'?{roles_globales:{create:{rol}}}:{miembros_cooperativa:{create:{cooperativa_id:coopId,rol}}})}});
     cuentas.push(u.id);const c={id:u.id,correo,clave,cookie:''};await entrar(c);return c;
@@ -115,11 +115,30 @@ describe('operaciones reales de perfil, pagos y revisiones',{skip:process.env.RU
     try {
       const b=await emitir(),hora=()=>new Date((b.datos_emision as {salida:string}).salida);
       const qr='RUTAEC:'+b.qr_token;
+      const chofer = await cuenta('CHOFER');
+      const sesionChofer = { id: chofer.id, rol: 'chofer' as const, coopId };
+      const viaje = await prisma.viajes.findUniqueOrThrow({ where: { id: viajeId }, include: { agenda_bus: true } });
+      assert.equal((await pedir(chofer,'/boletos/mios')).status,403);
+      assert.deepEqual((await pedir(chofer,'/boletos/abordaje/viajes')).b.datos,[]);
+      assert.equal((await confirmarAbordaje(qr,sesionChofer,viajeId,hora)).resultado,'NO_ENCONTRADO');
+      const [personal] = await prisma.$queryRaw<{id:string}[]>`
+        INSERT INTO rutaec.personal_bus_asignaciones(cooperativa_id,bus_id,usuario_id,puesto,asignado_por)
+        VALUES(${coopId}::uuid,${viaje.bus_id}::uuid,${chofer.id}::uuid,'CHOFER',${oficina.id}::uuid) RETURNING id`;
+      await prisma.$executeRaw`
+        INSERT INTO rutaec.viajes_chofer_asignaciones(cooperativa_id,viaje_id,usuario_id,personal_bus_id,asignado_por,vence_en)
+        VALUES(${coopId}::uuid,${viajeId}::uuid,${chofer.id}::uuid,${personal!.id}::uuid,${oficina.id}::uuid,${viaje.agenda_bus.fin})`;
+      const protegido = await pedir(chofer,'/boletos/verificar','POST',{codigo:qr,viajeId:randomUUID()});
+      assert.equal(protegido.b.datos.resultado,'NO_ENCONTRADO');
+      assert.equal(protegido.b.datos.boleto,undefined);
+      assert.equal((await pedir(chofer,'/boletos/verificar','POST',{codigo:qr,viajeId})).b.datos.resultado,'FUERA_DE_HORARIO');
       assert.equal((await confirmarAbordaje(qr,{...sesion,coopId:randomUUID()},viajeId,hora)).resultado,'NO_ENCONTRADO');
       assert.equal((await confirmarAbordaje(qr,sesion,viajeId,()=>new Date(+hora()-4*3600000))).resultado,'FUERA_DE_HORARIO');
-      const resultados=await Promise.all([confirmarAbordaje(qr,sesion,viajeId,hora),confirmarAbordaje(qr,sesion,viajeId,hora)]);
+      const resultados=await Promise.all([confirmarAbordaje(qr,sesionChofer,viajeId,hora),confirmarAbordaje(qr,sesion,viajeId,hora)]);
       assert.deepEqual(resultados.map(r=>r.resultado).sort(),['VALIDO','YA_ABORDADO']);
       assert.equal(await prisma.eventos_salida.count({where:{clave_deduplicacion:'abordaje:'+b.id}}),1);
+      await prisma.$executeRaw`DELETE FROM rutaec.viajes_chofer_asignaciones WHERE personal_bus_id=${personal!.id}::uuid`;
+      await prisma.$executeRaw`DELETE FROM rutaec.personal_bus_asignaciones WHERE id=${personal!.id}::uuid`;
+      assert.equal((await pedir(chofer,'/boletos/verificar','POST',{codigo:qr,viajeId})).b.datos.resultado,'NO_ENCONTRADO');
       for(const cancelarViaje of [false,true]) {
         const boleto=await emitir(),bloqueo=await pool.connect();let pendiente:Promise<unknown>|undefined;
         try {

@@ -14,7 +14,6 @@ function saludo(fecha = new Date()) {
 
 const hoy = () => new Date().toLocaleDateString('es-EC', { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long' })
 
-// CH-01 consulta las asignaciones efectivas; el escáner pertenece a CH-04.
 export default function PanelChofer() {
   const { sesion } = useApp()
   const { cooperativa } = usePersonalizacion()
@@ -64,7 +63,8 @@ export default function PanelChofer() {
             <li><b>2</b><span>Abre el recorrido para revisar sus paradas y horarios.</span></li>
             <li><b>3</b><span>Si cambia tu unidad o asignación, consulta al gerente.</span></li>
           </ol>
-          <p className="pch-nota"><Icon n="shield" size={16} /> Tu cuenta solo puede ver tus viajes y tu perfil.</p>
+          <Link to="/abordaje" className="btn btn-oscuro pch-boton"><Icon n="qr" size={18} /> Escanear boletos</Link>
+          <p className="pch-nota"><Icon n="shield" size={16} /> Puedes registrar el abordaje en tus viajes asignados.</p>
         </section>
       </div>
     </div>

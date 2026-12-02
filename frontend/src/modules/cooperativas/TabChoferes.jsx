@@ -123,7 +123,7 @@ export default function TabChoferes() {
       <header className="tc-cab">
         <div>
           <h2 id="tc-titulo">Equipo de choferes</h2>
-          <p>Los choferes validan los boletos al subir al bus. Su cuenta solo da acceso a su panel y a su perfil.</p>
+          <p>Los choferes validan boletos desde Abordaje en sus viajes asignados.</p>
         </div>
         <button type="button" className="btn btn-oscuro tc-nuevo" onClick={() => { setNuevo(VACIO); setErrores({}); setErrorForm(''); setVerClave(false) }}>
           <Icon n="plus" size={18} /> Registrar chofer

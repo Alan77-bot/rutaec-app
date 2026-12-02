@@ -1,5 +1,5 @@
 import { prisma } from "../../lib/prisma.js";
-import type { Prisma } from '../../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js';
 import { extraerToken } from "./boletos.qr.js";
 import {
   ErrorBoleto,
@@ -50,6 +50,25 @@ export function puedeVerificar(sesion: SesionBoletos, cooperativaId: string): bo
     sesion.coopId === cooperativaId
   );
 }
+
+async function tieneAsignacionParaAbordar(
+  sesion: SesionBoletos,
+  viajeId: string,
+  db: Prisma.TransactionClient = prisma
+): Promise<boolean> {
+  const [permiso] = await db.$queryRaw<{ autorizado: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM rutaec.viajes_chofer_autorizados
+      WHERE viaje_id = ${viajeId}::uuid AND usuario_id = ${sesion.id}::uuid
+        AND cooperativa_id = ${sesion.coopId}::uuid
+    ) AS autorizado`;
+  return permiso?.autorizado ?? false;
+}
+
+const boletoNoEncontrado = () => ({
+  resultado: "NO_ENCONTRADO" as const,
+  mensaje: MENSAJES.NO_ENCONTRADO,
+});
 
 const COLUMNAS_VERIFICACION = `b.id::text AS id, b.compra_id::text AS compra_id, b.codigo::text AS codigo, b.estado,
             c.cooperativa_id::text AS cooperativa_id, c.viaje_id::text AS viaje_id,
@@ -127,6 +146,15 @@ export async function verificarQr(
     throw new ErrorBoleto(400, "El identificador del viaje no es válido.");
   }
 
+  if (sesion.rol === "chofer") {
+    if (!esUuid(viajeEsperado)) throw new ErrorBoleto(400, "Elige el viaje que vas a abordar.");
+    if (!await tieneAsignacionParaAbordar(sesion, viajeEsperado)) return boletoNoEncontrado();
+    const fila = await buscarParaVerificar(contenido, viajeEsperado);
+    if (!fila || fila.viaje_id !== viajeEsperado || fila.cooperativa_id !== sesion.coopId ||
+        !await tieneAsignacionParaAbordar(sesion, viajeEsperado)) return boletoNoEncontrado();
+    return respuesta(fila, evaluarBoleto(fila, viajeEsperado));
+  }
+
   const fila = await buscarParaVerificar(contenido, viajeEsperado as string | undefined);
 
   // Quien no es personal autorizado no puede distinguir un boleto de otra cooperativa
@@ -173,16 +201,21 @@ export async function confirmarAbordaje(
   // Orden compatible con cancelación: viaje → compra → boleto. Las lecturas
   // posteriores al bloqueo ven anulaciones confirmadas mientras se esperaba.
   const [viaje]=await tx.$queryRaw<{cooperativa_id:string}[]>`SELECT cooperativa_id FROM rutaec.viajes WHERE id=${viajeId}::uuid FOR SHARE`;
-  if(!viaje||!puedeVerificar(sesion,viaje.cooperativa_id)) return {resultado:'NO_ENCONTRADO' as const,mensaje:MENSAJES.NO_ENCONTRADO};
+  const esChofer = sesion.rol === "chofer";
+  if (!viaje || !(esChofer
+    ? sesion.coopId === viaje.cooperativa_id && await tieneAsignacionParaAbordar(sesion, viajeId, tx)
+    : puedeVerificar(sesion, viaje.cooperativa_id))) return boletoNoEncontrado();
   const candidato=await buscarParaVerificar(contenido,viajeId,tx);
-  if(!candidato||!puedeVerificar(sesion,candidato.cooperativa_id)) return {resultado:'NO_ENCONTRADO' as const,mensaje:MENSAJES.NO_ENCONTRADO};
+  if (!candidato || !(esChofer
+    ? candidato.viaje_id === viajeId && candidato.cooperativa_id === sesion.coopId
+    : puedeVerificar(sesion, candidato.cooperativa_id))) return boletoNoEncontrado();
   if(candidato.viaje_id!==viajeId) return respuesta(candidato,'VIAJE_INCORRECTO');
   await tx.$queryRaw`SELECT id FROM rutaec.compras WHERE id=${candidato.compra_id}::uuid AND viaje_id=${viajeId}::uuid FOR SHARE`;
   await tx.$queryRaw`SELECT id FROM rutaec.boletos WHERE id=${candidato.id}::uuid FOR UPDATE`;
   const fila = await buscarParaVerificar(contenido, viajeId,tx);
-  if (!fila || !puedeVerificar(sesion, fila.cooperativa_id)) {
-    return { resultado: "NO_ENCONTRADO" as const, mensaje: MENSAJES.NO_ENCONTRADO };
-  }
+  if (!fila || !(esChofer
+    ? fila.viaje_id === viajeId && fila.cooperativa_id === sesion.coopId && await tieneAsignacionParaAbordar(sesion, viajeId, tx)
+    : puedeVerificar(sesion, fila.cooperativa_id))) return boletoNoEncontrado();
 
   const evaluado = evaluarBoleto(fila, viajeId,reloj());
   if (evaluado !== "VALIDO") return respuesta(fila, evaluado);
@@ -202,16 +235,21 @@ export async function confirmarAbordaje(
 }
 
 // Viajes que el personal puede abordar ahora: de su cooperativa, publicados y dentro de la
-// ventana de abordaje. La asignación de choferes por viaje (contrato CH-01/CH-03) se
-// integrará aquí; mientras tanto solo el personal de la cooperativa los ve.
+// ventana de abordaje. El chofer solo ve sus asignaciones efectivas vigentes.
 export async function viajesParaAbordar(sesion: SesionBoletos) {
-  if (sesion.rol !== "admin" && sesion.rol !== "cooperativa" && sesion.rol !== "oficinista") {
+  if (sesion.rol !== "admin" && sesion.rol !== "cooperativa" && sesion.rol !== "oficinista" && sesion.rol !== "chofer") {
     throw new ErrorBoleto(403, "No tienes permisos para abordar viajes.");
   }
   if (sesion.rol !== "admin" && !sesion.coopId) {
     throw new ErrorBoleto(403, "No tienes cooperativa asignada.");
   }
   const esAdmin = sesion.rol === "admin";
+  const alcanceChofer = sesion.rol === "chofer" ? Prisma.sql`
+    AND EXISTS (
+      SELECT 1 FROM rutaec.viajes_chofer_autorizados va
+      WHERE va.viaje_id = v.id AND va.usuario_id = ${sesion.id}::uuid
+        AND va.cooperativa_id = v.cooperativa_id
+    )` : Prisma.empty;
 
   return prisma.$queryRaw<
     { viaje_id: string; salida: Date; llegada: Date; origen: string; destino: string; placa: string | null; abordados: number; emitidos: number }[]
@@ -230,6 +268,7 @@ export async function viajesParaAbordar(sesion: SesionBoletos) {
       JOIN rutaec.agenda_bus a ON a.id = v.agenda_id
      WHERE v.estado = 'PUBLICADO'
        AND (${esAdmin} OR v.cooperativa_id = ${sesion.coopId}::uuid)
+       ${alcanceChofer}
        AND clock_timestamp() >= a.inicio - interval '3 hours'
        AND clock_timestamp() <= (SELECT max(p.llegada) FROM rutaec.paradas_viaje p WHERE p.viaje_id = v.id)
      ORDER BY a.inicio
