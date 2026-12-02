@@ -44,7 +44,15 @@ jobs:
       - name: Regresión de publicidad y backend
         run: |
           cd backend
-          RUTAEC_TEST_DB=1 npm test
+          RUTAEC_TEST_DB=1 RUTAEC_QA_CDCA27=1 npm test
+      - name: Comparar texto de PDF histórico
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils
+          cd qa/cdca27/test-results/historico
+          pdftotext -layout antes.pdf antes.txt
+          pdftotext -layout despues.pdf despues.txt
+          test -s antes.txt
+          diff -u antes.txt despues.txt
       - name: Preparar sesiones sintéticas
         run: node backend/qa-cdca27-seed.mjs
       - name: Instalar Playwright aislado
@@ -53,7 +61,15 @@ jobs:
           npm install --no-audit --no-fund --save-exact @playwright/test@1.56.1
           npx playwright install --with-deps chromium
       - name: Ejecutar navegador
-        run: cd qa/cdca27 && npx playwright test
+        run: |
+          mv qa/cdca27/test-results/historico qa/cdca27/historico-temporal
+          cd qa/cdca27
+          set +e
+          npx playwright test
+          result=$?
+          mkdir -p test-results
+          mv historico-temporal test-results/historico
+          exit "$result"
       - name: Inventario de evidencias reales
         if: always()
         run: |

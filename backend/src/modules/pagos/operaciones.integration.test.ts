@@ -61,6 +61,23 @@ describe('operaciones reales de perfil, pagos y revisiones',{skip:process.env.RU
     const pago=await prisma.pagos.findFirstOrThrow({where:{compra_id:c.id}});assert.equal((await pedir(cliente,`/pagos/revisiones/pagos/${pago.id}/corregir`,'POST',comprobante(c.id,String(c.total)))).status,201);assert.equal(await prisma.comprobantes_pago.count({where:{pago_id:pago.id}}),2);await tomar(r.id);
     const aprobado=await pedir(oficina,`/pagos/revisiones/${r.id}/resolver`,'POST',{decision:'APROBAR',motivo:'Conciliación ficticia QA',importeVerificado:String(c.total),referencia:'QA-'+randomUUID()});assert.equal(aprobado.status,200,JSON.stringify(aprobado.b));assert.equal((await prisma.compras.findUniqueOrThrow({where:{id:c.id}})).estado,'CONFIRMADA');
     assert.equal((await pedir(oficina,`/pagos/revisiones/${r.id}/resolver`,'POST',{decision:'APROBAR',motivo:'Reintento QA',importeVerificado:String(c.total),referencia:'QA-repetida'})).status,409);const b=await prisma.boletos.findFirstOrThrow({where:{compra_id:c.id}});assert.equal(await prisma.boletos.count({where:{compra_id:c.id}}),1);
+    if(process.env.RUTAEC_QA_CDCA27==='1'){
+      const db=new URL(process.env.DATABASE_URL||'');assert.match(db.pathname,/_cdca27_pruebas$/);assert.ok(['localhost','127.0.0.1'].includes(db.hostname));
+      const detalle=await pedir(cliente,`/boletos/${b.id}`);assert.equal(detalle.status,200);
+      const codigo=detalle.b.datos.datos.asiento.categoria;assert.ok(codigo);
+      const pdf=async()=>{const r=await fetch(base+'/api/boletos/'+b.id+'/pdf',{headers:{Cookie:cliente.cookie,Origin:'http://localhost:5173'}});assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',/application\/pdf/);return Buffer.from(await r.arrayBuffer());};
+      const antes=await pdf();assert.equal(antes.subarray(0,5).toString(),'%PDF-');
+      const rows=await prisma.$queryRaw<{nombre:string;color:string;condiciones:string|null;version:number}[]>`SELECT nombre,color,condiciones,version FROM rutaec.categorias_asiento WHERE cooperativa_id=${coopId}::uuid AND codigo=${codigo}`;
+      assert.equal(rows.length,1);const original=rows[0];
+      try{
+        await prisma.$executeRaw`UPDATE rutaec.categorias_asiento SET nombre='Histórico boleto QA',color='#abcdef',condiciones='Cambio QA',version=version+1 WHERE cooperativa_id=${coopId}::uuid AND codigo=${codigo}`;
+        const despues=await pedir(cliente,`/boletos/${b.id}`);assert.equal(despues.status,200);assert.deepEqual(despues.b,detalle.b);
+        const persistido=await prisma.boletos.findUniqueOrThrow({where:{id:b.id}});assert.deepEqual(persistido.datos_emision,b.datos_emision);
+        const pdfDespues=await pdf();assert.equal(pdfDespues.subarray(0,5).toString(),'%PDF-');
+        const {mkdirSync,writeFileSync}=await import('node:fs');mkdirSync('../qa/cdca27/test-results/historico',{recursive:true});writeFileSync('../qa/cdca27/test-results/historico/antes.pdf',antes);writeFileSync('../qa/cdca27/test-results/historico/despues.pdf',pdfDespues);
+        console.log('QA-22 boleto emitido y respuesta HTTP conservados; QA-23 PDFs generados para comparación textual');
+      }finally{await prisma.$executeRaw`UPDATE rutaec.categorias_asiento SET nombre=${original.nombre},color=${original.color},condiciones=${original.condiciones},version=version+1 WHERE cooperativa_id=${coopId}::uuid AND codigo=${codigo}`;}
+    }
     for(const path of [`/boletos/${b.id}/pdf`,`/boletos/${b.id}/qr`,`/boletos/recibos/${c.id}`]){const doc=await pedir(cliente,path);assert.equal(doc.status,200);assert.ok(doc.b.bytes>0);}
     assert.equal((await pedir(cliente,'/incidencias','POST',{compraId:c.id,tipo:'DEVOLUCION',motivo:'Devolución ficticia QA'})).status,201);const inc=await prisma.incidencias.findFirstOrThrow({where:{compra_id:c.id,tipo:'DEVOLUCION'}});
     assert.equal((await pedir(oficina,`/incidencias/${inc.id}/resolver`,'POST',{decision:'REEMBOLSO',motivo:'Devolución de prueba, sin dinero real',importe:String(c.total),cancelarCompra:true})).status,200);const reembolso=await prisma.reembolsos.findFirstOrThrow({where:{incidencia_id:inc.id}});assert.equal(reembolso.estado,'APROBADO');assert.equal((await prisma.boletos.findUniqueOrThrow({where:{id:b.id}})).estado,'ANULADO');
