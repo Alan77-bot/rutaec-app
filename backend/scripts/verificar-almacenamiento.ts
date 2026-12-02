@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { access, constants, mkdir, statfs, unlink, writeFile } from "node:fs/promises";
+import { access, constants, stat, statfs, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../src/lib/prisma.js";
 
@@ -33,7 +33,15 @@ for (const dir of DIRECTORIOS) {
   const ruta = path.resolve(dir.ruta);
   console.log(`\n${dir.nombre}: ${ruta}`);
 
-  try { await mkdir(ruta, { recursive: true }); } catch { falla("No se pudo acceder al directorio (¿volumen sin montar o sin permisos?)."); continue; }
+  try {
+    if (!(await stat(ruta)).isDirectory()) {
+      falla("La ruta no es un directorio. Revisa el montaje del volumen.");
+      continue;
+    }
+  } catch {
+    falla("Directorio ausente o inaccesible. Revisa montaje y permisos; el diagnóstico no lo crea.");
+    continue;
+  }
 
   const sonda = path.join(ruta, `.sonda-${randomUUID()}`);
   try { await writeFile(sonda, "ok", { flag: "wx" }); bien("Se puede escribir."); }

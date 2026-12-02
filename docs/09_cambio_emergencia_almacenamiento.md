@@ -14,7 +14,7 @@ Documento de trabajo. Los procedimientos estándar y de emergencia **requieren a
 **Autorización acelerada:** registrar incidente, servicio afectado, impacto, urgencia, hora de inicio, responsable y la
 autoridad que autoriza la intervención (aprobadores de Jira). Intervención mínima y proporcional.
 
-**Diagnóstico (solo lectura):**
+**Diagnóstico (consulta de datos con sonda temporal de escritura):**
 ```
 cd backend
 npx tsx scripts/verificar-almacenamiento.ts
@@ -22,6 +22,10 @@ npx tsx scripts/verificar-almacenamiento.ts
 El script comprueba, para `COMPROBANTES_DIR`, `DOCUMENTOS_DIR` y `PERSONALIZACION_DIR`: que el directorio exista, que se
 pueda escribir (con un archivo temporal que se borra), el espacio libre (mínimo `ALMACENAMIENTO_MINIMO_MB`, 200 por defecto) y
 cuántos archivos registrados como `DISPONIBLE` faltan en disco. No borra ni regenera nada. Sale con código 1 si hay problemas.
+
+Si el directorio no existe o la ruta es un archivo, informa un problema sin crear carpetas.
+Una carpeta existente y escribible no demuestra que el volumen correcto esté montado:
+comprobar también los montajes de Docker. No se ejecuta recuperación automáticamente.
 
 **Intervención mínima autorizada** (según lo que muestre el diagnóstico)
 - *Sin espacio:* liberar capacidad **sin tocar** `comprobantes`, `documentos` ni `personalizacion`; ampliar el disco/volumen o mover registros temporales ajenos.
