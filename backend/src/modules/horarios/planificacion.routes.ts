@@ -7,6 +7,7 @@ import { validarProgramacionConfigurada } from './horarios.validacion.js';
 import { ErrorHorarios } from './horarios.service.js';
 import { listarBuses, listarViajes, programarViajes } from './horarios.viajes.js';
 import { consultarMatriz, rangoMatriz } from './matriz.service.js';
+import { proponerRotacion } from './rotacion.service.js';
 
 const router = Router();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,6 +36,11 @@ router.get('/planificacion', async (req, res) => {
     prisma.agenda_bus.findMany({ where: { cooperativa_id: coop, activa: true, tipo: { in: ['DESCANSO','MANTENIMIENTO'] }, inicio: { lte: fin }, fin: { gte: inicio } }, select: { id:true,bus_id:true,tipo:true,inicio:true,fin:true,motivo:true } }),
   ]);
   res.json({ datos: { buses, viajes, agenda } });
+});
+router.post('/planificacion/propuesta',async(req,res)=>{
+  const coop=res.locals.sesion.coopId;
+  if(!coop) throw new ErrorHorarios(403,'Cooperativa no asignada.');
+  res.json({datos:await proponerRotacion(coop,req.body)});
 });
 router.post('/planificacion/rotar', async (req,res) => {
   const s = res.locals.sesion, b = req.body;
