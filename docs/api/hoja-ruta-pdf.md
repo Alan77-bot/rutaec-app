@@ -12,7 +12,7 @@ Gerente → Hoja de ruta → seleccionar grupo → Programación y borradores �
 
 El archivo incluye cooperativa, grupo guardado, rango, versión finalizada, identificador y hora de emisión en Ecuador continental. La matriz se obtiene de las celdas guardadas e inmutables: fechas, códigos/rutas, unidades/placas, salida y llegada con fecha completa, posiciones de parada y días sin operación. Una sustitución se identifica sin incluir su motivo libre. No contiene nombres, documentos ni pagos de pasajeros.
 
-Formato A3 horizontal con hasta siete fechas por bloque, filas de altura calculada, encabezados repetidos al continuar página y número de página/total. Las fechas restantes forman bloques adicionales. Los cambios posteriores de ruta o bus no recalculan estas celdas históricas. El nombre comercial de cooperativa del encabezado se consulta al emitir; no es un snapshot histórico de identidad.
+Formato A3 horizontal con **unidades en filas y hasta cinco fechas por bloque**, como en la nueva hoja visual; recorrido, resolución disponible, salida y llegada dentro de cada celda. Las paradas propuestas se resaltan en amarillo y se distinguen de bloqueos de descanso. Usa filas de altura calculada, encabezados repetidos al continuar página y número de página/total. Las fechas restantes forman bloques adicionales. Los cambios posteriores de ruta o bus no recalculan estas celdas históricas. El nombre comercial y color de cooperativa del encabezado se consultan al emitir; no son un snapshot histórico de identidad. Las programaciones anteriores que no guardaban resolución siguen mostrando su identificación de frecuencia sin inventar datos.
 
 ## API
 
@@ -27,6 +27,8 @@ El frontend utiliza descarga autenticada con fetch, comprueba el tipo de conteni
 El 02/12/2026 se ejecutaron diez casos API/SQL en `rutaec_chofer_viajes_pruebas`, incluidos los rechazos de PDF borrador, cooperativa ajena, chofer, ID inválido y ausencia de sesión; se verificaron tipo PDF, caché privada y ausencia de escrituras. Se exportó una matriz sintética de 24 frecuencias y ocho fechas: seis páginas A3 renderizadas con Poppler e inspeccionadas visualmente, con encabezados y filas completas. El fixture publicado permanece inmutable en esa base aislada; no corresponde a programación real. Evidencias locales en `.qa-cdca41/`, excluidas de Git.
 
 La suite general de backend pasó 212 pruebas (15 casos optativos omitidos) y las 60 pruebas existentes de frontend pasaron. Cinco pruebas adicionales de interfaz cubren recorrido, retiro visible, cambio de sesión, guardado y conflicto de asignación. TypeScript, lint y compilación frontend correctos. Son verificaciones del implementador; no sustituyen la revisión independiente, el CI remoto ni la comprobación manual en el navegador de la versión desplegada. Mantener Implementing hasta completar PR, integración, QA y revisión posterior. No se ha actualizado la aplicación Docker habitual ni su base de datos con esta continuación.
+
+Actualización de diseño del 02/12/2026: dos pruebas adicionales verifican render sin mutación y rechazo de borradores. Se generó un PDF sintético de 26 unidades y ocho días con el formato por unidades: seis páginas A3 renderizadas e inspeccionadas, sin cortes de filas ni superposición. Evidencias `hoja-unidades-qa.pdf` y `unidades-1.png` a `unidades-6.png` en la carpeta local excluida. La suite frontend actualizada pasó 73 casos, incluidos los de las matrices y solo lectura. No representa aprobación de QA ni integración remota.
 
 ## Asignación efectiva y panel del chofer
 

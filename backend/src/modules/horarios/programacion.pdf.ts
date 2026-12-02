@@ -9,38 +9,45 @@ const fecha=(valor:string)=>valor.split('-').reverse().join('/');
 export async function generarPdfProgramacion(coop:string,id:string):Promise<Buffer> {
   const p=await consultarProgramacion(coop,id);
   if(p.estado!=='PUBLICADA') throw new ErrorHorarios(409,'Publica la programación antes de descargar la hoja de ruta');
-  const cooperativa=await prisma.cooperativas.findUniqueOrThrow({where:{id:coop},select:{nombre_comercial:true}});
+  const cooperativa=await prisma.cooperativas.findUniqueOrThrow({where:{id:coop},select:{nombre_comercial:true,color_primario:true}});
+  return renderizarPdfProgramacion(p,cooperativa);
+}
+
+export async function renderizarPdfProgramacion(p:Awaited<ReturnType<typeof consultarProgramacion>>,cooperativa:{nombre_comercial:string;color_primario?:string}):Promise<Buffer> {
+  if(p.estado!=='PUBLICADA') throw new ErrorHorarios(409,'Publica la programación antes de descargar la hoja de ruta');
+  const marca=/^#[0-9a-f]{6}$/i.test(cooperativa.color_primario??'')?cooperativa.color_primario!:'#16324f';
   const doc=new PDFDocument({size:'A3',layout:'landscape',margin:32,bufferPages:true,autoFirstPage:false,
     info:{Title:`Hoja de ruta ${p.propuesta.grupo.nombre}`,Author:cooperativa.nombre_comercial}});
   const partes:Buffer[]=[];
   const terminado=new Promise<Buffer>((resolve,reject)=>{doc.on('data',(b:Buffer)=>partes.push(b));doc.on('end',()=>resolve(Buffer.concat(partes)));doc.on('error',reject);});
   const emitido=fechaHora(new Date());
-  const ancho=1126,primera=230,inicioX=32,altoCabecera=28;
-  const posiciones=[...new Set(p.propuesta.celdas.map(c=>c.posicion))].sort((a,b)=>a-b);
+  const ancho=1126,primera=150,inicioX=32,altoCabecera=28;
+  const unidades=[...new Map(p.propuesta.celdas.map(c=>[c.bus_id,{id:c.bus_id,unidad:c.unidad,placa:c.placa}])).values()];
+  unidades.sort((a,b)=>a.unidad.localeCompare(b.unidad,'es',{numeric:true}));
   let y=0;
   function encabezado(dias:string[]) {
-    doc.addPage();doc.fillColor('#16324f').font('Helvetica-Bold').fontSize(17).text(cooperativa.nombre_comercial,32,28,{width:ancho});
+    doc.addPage();doc.fillColor(marca).font('Helvetica-Bold').fontSize(17).text(cooperativa.nombre_comercial,32,28,{width:ancho});
     doc.fontSize(13).text(`Hoja de ruta · ${p.propuesta.grupo.nombre}`,32,52,{width:ancho});
     doc.font('Helvetica').fontSize(9).fillColor('#334155').text(`PUBLICADA · Versión ${p.version} · ${fecha(p.desde.toISOString().slice(0,10))} al ${fecha(p.hasta.toISOString().slice(0,10))}`,32,74,{width:ancho});
     doc.fontSize(8).text(`Programación: ${p.id} · Emitido: ${emitido} (Ecuador continental)`,32,90,{width:ancho});
-    doc.text('Parada = posición sin salida. No opera = frecuencia sin servicio ese día. Horarios incluyen fecha de llegada.',32,104,{width:ancho});
+    doc.text('Unidades por fila y fechas por columna. Parada propuesta no equivale a descanso registrado. Horarios de Ecuador continental.',32,104,{width:ancho});
     y=126;const columna=(ancho-primera)/dias.length;
     doc.rect(inicioX,y,ancho,altoCabecera).fill('#eaf0f6');doc.fillColor('#16324f').font('Helvetica-Bold').fontSize(9);
-    doc.text('Posición / frecuencia',inicioX+6,y+8,{width:primera-12});
+    doc.text('Bus / unidad',inicioX+6,y+8,{width:primera-12});
     dias.forEach((d,i)=>doc.text(fecha(d),inicioX+primera+i*columna+6,y+8,{width:columna-12}));
     y+=altoCabecera;
   }
-  for(let comienzo=0;comienzo<p.propuesta.fechas.length;comienzo+=7) {
-    const dias=p.propuesta.fechas.slice(comienzo,comienzo+7),columna=(ancho-primera)/dias.length;
+  for(let comienzo=0;comienzo<p.propuesta.fechas.length;comienzo+=5) {
+    const dias=p.propuesta.fechas.slice(comienzo,comienzo+5),columna=(ancho-primera)/dias.length;
     encabezado(dias);
-    for(const posicion of posiciones) {
-      const filas=dias.map(d=>p.propuesta.celdas.find(c=>c.posicion===posicion&&c.fecha===d)!);
-      const textos=filas.map(c=>{
-        if(c.tipo==='PARADA') return `Bus ${c.unidad}\n${c.placa}\nParada`;
-        if(c.estado==='NO_OPERA') return `Bus previsto ${c.unidad}\nNo opera`;
-        return `Bus ${c.unidad}\n${c.placa}\nSale: ${fechaHora(c.salida!)}\nLlega: ${fechaHora(c.llegada!)}${c.sustitucion?'\nSustitución registrada':''}`;
-      });
-      const nombre=filas[0]!.nombre;
+    for(const unidad of unidades) {
+      const filas=dias.map(d=>p.propuesta.celdas.filter(c=>c.bus_id===unidad.id&&c.fecha===d));
+      const textos=filas.map(celdas=>celdas.length?celdas.map(c=>{
+        if(c.tipo==='PARADA') return 'PARADA PROPUESTA\nSin salida; no es bloqueo de descanso';
+        if(c.estado==='NO_OPERA') return `${c.nombre}\nNo opera este día`;
+        return `${c.nombre}${c.resolucion?'\nResolución: '+c.resolucion:''}\nSale: ${fechaHora(c.salida!)}\nLlega: ${fechaHora(c.llegada!)}${c.sustitucion?'\nSustitución registrada':''}`;
+      }).join('\n\n'):'Sin turno en esta programación');
+      const nombre=`Unidad #${unidad.unidad}\n${unidad.placa}`;
       doc.font('Helvetica-Bold').fontSize(9);
       const altoNombre=doc.heightOfString(nombre,{width:primera-12})+16;
       doc.font('Helvetica');
@@ -49,7 +56,8 @@ export async function generarPdfProgramacion(coop:string,id:string):Promise<Buff
       const valores=[nombre,...textos];let x=inicioX;
       valores.forEach((texto,i)=>{
         const w=i===0?primera:columna;
-        doc.rect(x,y,w,alto).fillAndStroke(i===0?'#f3f6fa':'#ffffff','#d4dfe9');
+        const esParada=i>0&&filas[i-1]!.length>0&&filas[i-1]!.every(c=>c.tipo==='PARADA'||c.estado==='NO_OPERA');
+        doc.rect(x,y,w,alto).fillAndStroke(i===0?'#f3f6fa':esParada?'#fffbeb':'#ffffff','#d4dfe9');
         doc.fillColor('#172033').font(i===0?'Helvetica-Bold':'Helvetica').fontSize(9).text(texto,x+6,y+8,{width:w-12,height:alto-12});x+=w;
       });
       y+=alto;
