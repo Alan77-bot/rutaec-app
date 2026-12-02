@@ -4,6 +4,8 @@ Solicitud: https://yostinpenaloza18052.atlassian.net/browse/CDCA-39
 
 Issue de seguimiento: https://github.com/Alan77-bot/rutaec-app/issues/118
 
+La persistencia y publicación añadidas en CC-07 se documentan en [programacion-persistente.md](programacion-persistente.md).
+
 Implementador Jostin; QA independiente prevista Dario Joel. Rama `feature/CDCA-39-rotacion-diagonal` sobre CC-05 local (`9b7150f`), con los cambios CC-01 a CC-04. No modifica main ni develop; sin push ni PR. Sin migración SQL.
 
 ## Flujo local
