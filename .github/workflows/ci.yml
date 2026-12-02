@@ -95,6 +95,10 @@ jobs:
         run: npm test
         env:
           RUTAEC_TEST_DB: '1'
+      - name: CDCA-36 CDCA-37 CDCA-40 CDCA-42 | Entrega operativa
+        run: node --import tsx --test src/modules/horarios/entrega-operativa.integration.test.ts
+        env:
+          RUTAEC_TEST_ENTREGA: '1'
       - name: CDCA-41 | Migración y reaplicación en copia aislada
         working-directory: .
         env:
