@@ -32,6 +32,8 @@ Inventario y evidencias locales quedan en `.qa-cdca43/`, excluido de Git. El scr
 
 La copia nueva carga exclusivamente `datos_prueba_viajes.sql` (RUC 999..., placas TST, cuentas sin acceso) antes de instalar las autorizaciones de grupos, y aplica las migraciones aditivas de la versión integrada. No importar un respaldo real ni datos de la aplicación compartida. La interfaz habitual en 5173 sigue apuntando a la aplicación local y no certifica esta copia.
 
+La salud HTTP y los flujos se comprueban desde el contenedor QA contra su puerto interno 3000. En Docker Desktop la red `internal` puede impedir el acceso desde Windows al mapeo 53043; no se elimina el aislamiento para evitar esa limitación. El rechazo de ese puerto del host no demuestra una caída del backend. Los comandos del procedimiento usan `docker compose exec` dentro de la copia.
+
 Validar y documentar login, consulta de viajes, reserva y pago de prueba antes de elegir esta imagen como referencia:
 
 ```powershell

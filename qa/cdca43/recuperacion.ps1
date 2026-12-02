@@ -40,7 +40,10 @@ function EsperarDB([string]$Servicio) {
 function ComprobarSalud {
   $ok=$false
   for ($i=0; $i -lt 45; $i++) {
-    try { $r=Invoke-RestMethod -Uri 'http://127.0.0.1:53043/api/health' -TimeoutSec 2; if($r.status -eq 'ok'){$ok=$true;break} } catch {}
+    try {
+      Componer @('exec','-T','backend','node','--input-type=module','-e',"const r=await fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(2000)});if(!r.ok||(await r.json()).status!=='ok')process.exit(1);") | Out-Null
+      $ok=$true;break
+    } catch {}
     Start-Sleep -Seconds 1
   }
   if (!$ok) { throw 'El backend QA no responde; no se declara recuperado.' }
