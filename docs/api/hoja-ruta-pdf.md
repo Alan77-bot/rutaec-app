@@ -4,7 +4,7 @@ Solicitud: https://yostinpenaloza18052.atlassian.net/browse/CDCA-41
 
 Issue: https://github.com/Alan77-bot/rutaec-app/issues/120
 
-Rama local `feature/CDCA-41-hoja-ruta-pdf-chofer`, sobre CC-07 (`6cc87c6`). Implementador Jostin; QA independiente prevista Dario Joel. Este avance cubre el PDF del gerente. **No completa CDCA-41:** la consulta del chofer sigue pendiente de los contratos de rol/sesión CDCA-45 y asignación vigente CDCA-30, ausentes en `origin/develop f48835a` al consultar el 02/12/2026. No se habilitan endpoints ni permisos provisionales del chofer.
+Rama local `feature/CDCA-41-hoja-ruta-pdf-chofer`, sobre CC-07 (`6cc87c6`). Implementador Jostin; QA independiente prevista Dario Joel. El primer avance cubría solo el PDF del gerente. El 02/12/2026 se incorporó `origin/develop 2bbd4a8` mediante `5a0be48`: los contratos de rol/sesión CDCA-45 y asociación general CDCA-30 ya están disponibles. Esta continuación añade la asignación efectiva y consulta del chofer. No incluye lector QR ni finalización manual de viajes.
 
 ## Uso
 
@@ -24,6 +24,29 @@ El frontend utiliza descarga autenticada con fetch, comprueba el tipo de conteni
 
 ## Verificación y pendientes
 
-TypeScript backend, lint y compilación frontend completados. Por indicación del usuario no se ejecutaron ahora pruebas funcionales ni inspección visual del PDF. QA debe comparar cada celda con la versión publicada; revisar varias páginas y nombres largos; probar rechazo de borrador, ID ajeno y sesión expirada; confirmar que descargar no modifica registros ni incluye datos de pasajeros. No se declara aprobada la legibilidad hasta revisar un PDF real.
+El 02/12/2026 se ejecutaron diez casos API/SQL en `rutaec_chofer_viajes_pruebas`, incluidos los rechazos de PDF borrador, cooperativa ajena, chofer, ID inválido y ausencia de sesión; se verificaron tipo PDF, caché privada y ausencia de escrituras. Se exportó una matriz sintética de 24 frecuencias y ocho fechas: seis páginas A3 renderizadas con Poppler e inspeccionadas visualmente, con encabezados y filas completas. El fixture publicado permanece inmutable en esa base aislada; no corresponde a programación real. Evidencias locales en `.qa-cdca41/`, excluidas de Git.
 
-T3/T4 de consulta/revocación del chofer permanecen pendientes de integración de las dependencias. No cerrar CDCA-41 ni declarar completo su alcance por terminar esta descarga. Reversión mediante PR que revierta los commits; no hay archivos almacenados ni cambios de datos que retirar. Sin push ni PR en este avance.
+La suite general de backend pasó 212 pruebas (15 casos optativos omitidos) y las 60 pruebas existentes de frontend pasaron. Cinco pruebas adicionales de interfaz cubren recorrido, retiro visible, cambio de sesión, guardado y conflicto de asignación. TypeScript, lint y compilación frontend correctos. Son verificaciones del implementador; no sustituyen la revisión independiente, el CI remoto ni la comprobación manual en el navegador de la versión desplegada. Mantener Implementing hasta completar PR, integración, QA y revisión posterior. No se ha actualizado la aplicación Docker habitual ni su base de datos con esta continuación.
+
+## Asignación efectiva y panel del chofer
+
+Flota de buses → registrar/verificar un chofer → asociarlo a su unidad. Al publicar por programación individual, rotación o borrador persistido, si existe exactamente un chofer activo/verificado de la unidad, se guarda también su asignación al viaje dentro de la misma transacción. Si no hay ninguno o hay varios, el gerente elige después; no se selecciona personal arbitrariamente ni se bloquea la venta por carecer de asignación.
+
+Hoja de ruta → celda de un viaje publicado → **Asignar chofer**. El diálogo muestra candidatos de esa unidad e historial. Cambiar la selección sustituye al anterior; **Sin chofer** retira el permiso. Guardar exige la asignación que la pantalla consultó: un cambio concurrente responde 409 y pide recargar. Los viajes antiguos no se asignan masivamente al aplicar la migración ni por incorporar a un chofer nuevo al bus.
+
+Chofer → **Tus viajes asignados** → fechas → **Ver recorrido y paradas**. Muestra frecuencia, unidad, placa, estado y fechas completas de salida/llegada en Ecuador continental; no entrega compras, documentos ni pagos. La lista se renueva cada 30 segundos y al volver a la ventana; la API revalida cada petición. Un dato ya mostrado en el navegador puede permanecer hasta la siguiente actualización, pero no concede nuevas lecturas después de revocar.
+
+| Método y ruta | Alcance |
+|---|---|
+| `GET /api/horarios/planificacion/viajes/:id/chofer` | Gerente propio: candidatos, asignación actual e historial |
+| `PUT /api/horarios/planificacion/viajes/:id/chofer` | Gerente propio y origen autorizado; `{usuario_id: UUID o null, asignacion_actual_id: UUID o null}` |
+| `GET /api/chofer/viajes?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` | Chofer de sesión, rango de 1 a 31 días; por defecto hoy; incluye viajes en tránsito |
+| `GET /api/chofer/viajes/:id` | Chofer efectivamente asignado, con paradas operativas |
+
+La vista `viajes_chofer_autorizados` exige coincidencia de persona, cooperativa, viaje y bus, asociación general no retirada, cuenta activa/verificada, membresía activa CHOFER y relación efectiva no retirada/vencida. La vigencia termina al finalizar el viaje; un viaje cancelado tampoco se entrega. Retirar y recrear la asociación general no reactiva viajes ligados a la asociación anterior. Se conserva historial y actor; un identificador ajeno devuelve 404. La API no acepta IDs de persona/cooperativa del navegador para ampliar el alcance del chofer. No se abre acceso a las rutas generales de boletos.
+
+## Instalación y reversión
+
+En una base existente, respaldar y aplicar con `ON_ERROR_STOP=1`, en orden: `rutaec_rol_chofer.sql`, `rutaec_personal_bus.sql`, `rutaec_viajes_chofer.sql` después del esquema general. La descarga PDF requiere además `rutaec_programaciones.sql` de CDCA-40. La nueva migración es aditiva y se comprobó su reaplicación. Regenerar Prisma y reconstruir backend/frontend. Los volúmenes existentes no vuelven a ejecutar los scripts de inicialización de Docker.
+
+Revertir por PR las rutas/vistas de interfaz y los puntos de publicación correspondientes; conservar tabla e historial si contienen asignaciones utilizadas. No borrar volúmenes, retirar roles ni eliminar datos para volver a una versión anterior. El PDF sigue sin almacenarse en el servidor. La prueba automatizada se reproduce con `RUTAEC_TEST_CHOFER_VIAJES=1`, `DATABASE_URL` hacia localhost y una base cuyo nombre termine en `_chofer_viajes_pruebas`, con esquema, catálogo, configuración, ventanilla, fixtures sintéticos y migraciones indicadas. Desde backend: `node --import tsx --test src/modules/horarios/chofer-viajes.integration.test.ts`. CI prepara su propia copia.

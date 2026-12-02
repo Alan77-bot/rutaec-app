@@ -4,6 +4,7 @@ import { ErrorHorarios } from './horarios.service.js';
 import { proponerRotacion } from './rotacion.service.js';
 import { fechaUtc, horariosParadas } from './horarios.programacion.js';
 import { tarifasParaPublicar } from './tarifas.service.js';
+import { asignarChoferAlPublicar } from './chofer-viajes.service.js';
 
 type Propuesta=Awaited<ReturnType<typeof proponerRotacion>>;
 interface Guardada {id:string;cooperativa_id:string;grupo_id:string;desde:Date;hasta:Date;estado:string;version:number;clave_guardado:string;clave_publicacion:string|null;entrada:Record<string,unknown>;propuesta:Propuesta;actualizado_en:Date}
@@ -78,6 +79,7 @@ async function publicarCelda(tx:Prisma.TransactionClient,coop:string,usuario:str
   await tx.asientos_viaje.createMany({data:bus.asientos_bus.map(a=>({viaje_id:viaje.id,numero:a.numero,piso:a.piso,fila:a.fila,columna:a.columna,categoria:a.categoria,accesible:a.accesible,preferencial:a.preferencial}))});
   await tx.tarifas_viaje.createMany({data:tarifas.map(t=>({...t,viaje_id:viaje.id,vigente_desde:dia}))});
   await tx.viajes.update({where:{id:viaje.id},data:{estado:'PUBLICADO'}});
+  await asignarChoferAlPublicar(tx,coop,usuario,viaje.id,bus.id,fin);
   return viaje.id;
 }
 export async function publicarProgramacion(coop:string,usuario:string,id:string,cuerpo:Record<string,unknown>) {

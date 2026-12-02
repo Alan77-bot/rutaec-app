@@ -607,6 +607,37 @@ model incidencias {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+// CDCA-30: índice único parcial de asociación activa en rutaec_personal_bus.sql.
+// CDCA-41: FK, checks, índice parcial y vista de autorización en rutaec_viajes_chofer.sql.
+model viajes_chofer_asignaciones {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cooperativa_id String @db.Uuid
+  viaje_id String @db.Uuid
+  usuario_id String @db.Uuid
+  personal_bus_id String @db.Uuid
+  asignado_por String @db.Uuid
+  asignado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  vence_en DateTime @db.Timestamptz(6)
+  retirado_en DateTime? @db.Timestamptz(6)
+  retirado_por String? @db.Uuid
+  @@index([cooperativa_id,usuario_id,vence_en], map: "viajes_chofer_usuario")
+  @@schema("rutaec")
+}
+
+model personal_bus_asignaciones {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cooperativa_id String @db.Uuid
+  bus_id String @db.Uuid
+  usuario_id String @db.Uuid
+  puesto String
+  asignado_por String @db.Uuid
+  asignado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  retirado_en DateTime? @db.Timestamptz(6)
+  retirado_por String? @db.Uuid
+  @@index([cooperativa_id,bus_id,asignado_en(sort: Desc)],map: "personal_bus_consulta")
+  @@schema("rutaec")
+}
+
 model miembros_cooperativa {
   cooperativa_id String       @db.Uuid
   usuario_id     String       @db.Uuid
@@ -964,6 +995,35 @@ model usuarios {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model valoraciones_viaje {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boleto_id String @unique @db.Uuid
+  usuario_id String @db.Uuid
+  cooperativa_id String @db.Uuid
+  viaje_id String @db.Uuid
+  puntuacion Int
+  comentario String @default("")
+  oculta Boolean @default(false)
+  motivo_moderacion String?
+  moderado_por String? @db.Uuid
+  moderado_en DateTime? @db.Timestamptz(6)
+  version Int @default(1)
+  creada_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  actualizada_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@index([cooperativa_id,creada_en(sort: Desc)],map:"valoraciones_cooperativa_idx")
+  @@schema("rutaec")
+}
+
+model valoraciones_historial {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  valoracion_id String @db.Uuid
+  actor_id String @db.Uuid
+  anterior Json?
+  nuevo Json
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@schema("rutaec")
+}
+
 model validaciones_descuento {
   id                                                          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   pasajero_id                                                 String              @db.Uuid
@@ -1027,6 +1087,17 @@ model viajes {
   @@schema("rutaec")
 }
 
+model reservas_numeracion_bus {
+  id String @id @db.Uuid
+  cooperativa_id String @db.Uuid
+  usuario_id String @db.Uuid
+  numero_unidad String
+  bus_id String? @db.Uuid
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@unique([cooperativa_id,numero_unidad])
+  @@schema("rutaec")
+}
+
 // CDCA-31 / PUB-03. FK, checks, vista y auditoría en rutaec_publicidad.sql.
 model publicidad_cupos {
   cooperativa_id String @id @db.Uuid
@@ -1067,5 +1138,26 @@ model publicidad_selecciones_historial {
   permiso_snapshot Json
   creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   @@index([cooperativa_id,creado_en(sort: Desc)],map:"publicidad_selecciones_historial_coop_fecha")
+  @@schema("rutaec")
+}
+
+model planos_bus {
+  bus_id String @id @db.Uuid
+  cooperativa_id String @db.Uuid
+  configuraciones Json
+  version Int @default(1)
+  actualizado_por String @db.Uuid
+  actualizado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@schema("rutaec")
+}
+
+model planos_viaje {
+  viaje_id String @id @db.Uuid
+  cooperativa_id String @db.Uuid
+  configuraciones Json
+  categorias Json
+  version_plano_bus Int?
+  origen String
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   @@schema("rutaec")
 }

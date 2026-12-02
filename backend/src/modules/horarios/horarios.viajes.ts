@@ -10,6 +10,7 @@ import {
 import { ErrorHorarios } from "./horarios.service.js";
 import { validarProgramacionConfigurada } from "./horarios.validacion.js";
 import { tarifasParaPublicar } from './tarifas.service.js';
+import { asignarChoferAlPublicar } from './chofer-viajes.service.js';
 
 export interface BusProgramable {
   id: string;
@@ -162,6 +163,7 @@ export async function programarViajes(
   if (bus.asientos_bus.some((a) => a.piso > bus.pisos)) {
     throw new ErrorHorarios(400, "El bus tiene asientos en un piso que no existe");
   }
+  // CDCA-37 valida las tarifas por código del catálogo al publicar.
 
   const paradas = frecuencia.rutas.paradas_ruta;
   if (paradas.length < 2) throw new ErrorHorarios(400, "La ruta necesita al menos 2 paradas");
@@ -317,6 +319,7 @@ const tarifasConfiguradas = await tarifasParaPublicar(tx, frecuencia.id, frecuen
           });
 
           await tx.viajes.update({ where: { id: viaje.id }, data: { estado: "PUBLICADO" } });
+          await asignarChoferAlPublicar(tx, frecuencia.cooperativa_id, usuarioId, viaje.id, bus.id, fin);
           return viaje.id;
         },
         { timeout: 20000 }
