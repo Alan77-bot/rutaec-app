@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
 import { enviarEnlaceRecuperacion } from "./recuperacion.correo.service.js";
 import { ErrorAutenticacion } from "./usuarios.service.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 const DURACION_TOKEN_MS = 15 * 60 * 1000;
 const ESPERA_SOLICITUD_MS = 60 * 1000;
@@ -40,7 +41,7 @@ export async function solicitarRecuperacion(entrada: unknown) {
   if (
     typeof correoEntrada !== "string" ||
     correoEntrada.trim().length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoEntrada.trim())
+    !esCorreoValido(correoEntrada.trim())
   ) {
     throw new ErrorAutenticacion(400, "Introduce un correo válido.");
   }

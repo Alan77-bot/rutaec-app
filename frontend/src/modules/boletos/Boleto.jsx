@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import Icon from "../../components/Icon";
-import CodigoQr from "./CodigoQr";
-import { boletosService } from "./services/boletos.service";
+import { useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import ValoracionBoleto from "../valoraciones/ValoracionBoleto"
+import { useApp } from "../../context/AppContext"
+import Icon from '../../components/Icon'
+import CodigoQr from './CodigoQr'
+import { boletosService } from './services/boletos.service'
 
 const ESTADOS = {
   EMITIDO: {
@@ -34,10 +36,11 @@ const hora = (v) =>
   });
 
 export default function Boleto() {
-  const { id } = useParams();
-  const [q] = useSearchParams();
-  const [boleto, setBoleto] = useState(null);
-  const [error, setError] = useState("");
+  const { sesion } = useApp()
+  const { id } = useParams()
+  const [q] = useSearchParams()
+  const [boleto, setBoleto] = useState(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     let activo = true;
@@ -186,6 +189,7 @@ export default function Boleto() {
         </div>
       </article>
 
+      {sesion?.rol === "usuario" && <ValoracionBoleto boletoId={boleto.id} />}
       <div className="acciones centro">
         <a
           className="btn btn-oscuro"

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../../context/AppContext'
 import { obtenerCooperativas } from './services/cooperativas.service'
 import { busesService } from './services/buses.service'
+import GestionValoraciones from "../valoraciones/GestionValoraciones"
 import TabOficinistas from './TabOficinistas'
 import TabFlota from './TabFlota'
 import TabPersonalizacion from './TabPersonalizacion'
@@ -148,6 +149,7 @@ export default function PanelCoop() {
       {tab === 'frec' && <Frecuencias integrada onTotalChange={setTotalFrecuencias} />}
 
       {tab === 'resoluciones' && <GestionCatalogo recurso="resoluciones" />}
+      {tab === 'opiniones' && <GestionValoraciones />}
       {tab === 'cuentas' && <GestionCatalogo recurso="cuentas" />}
       {tab === 'rutas' && <Rutas integrada />}
       {tab === 'buses' && <TabFlota onTotalBusesChange={setTotalBuses} />}

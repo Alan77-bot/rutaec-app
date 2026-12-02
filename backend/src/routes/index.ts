@@ -1,3 +1,4 @@
+import valoracionesRoutes from "../modules/valoraciones/valoraciones.routes.js";
 import guardadoBusRoutes from "../modules/buses/flota.guardado.routes.js";
 import planosRoutes from "../modules/buses/planos.routes.js";
 import categoriasRoutes from "../modules/buses/categorias.routes.js";
@@ -48,6 +49,7 @@ router.use("/incidencias", incidenciasRoutes);
 router.use("/horarios", horariosRoutes);
 router.use("/reservas", reservasRoutes);
 router.use("/boletos", boletosRoutes);
+router.use("/valoraciones", valoracionesRoutes);
 router.use("/boletos", recibosRoutes);
 router.use("/notificaciones", avisosRoutes);
 router.use("/pagos", pagosRoutes);
