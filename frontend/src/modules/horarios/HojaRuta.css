@@ -19,6 +19,13 @@
 .hoja-vacia { color: #65768a; font-size: .85rem; }
 .hoja-leyenda { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; }
 .hoja-leyenda p { margin: 4px 0; max-width: 360px; }
+.rotacion-propuesta { margin: 20px 0; padding: 20px; border: 1px solid #dbe3ec; border-radius: 14px; background: white; }
+.rotacion-listas { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); gap: 16px; margin-top: 16px; }
+.rotacion-orden { padding-left: 24px; }
+.rotacion-orden li { margin: 8px 0; }
+.rotacion-orden li span { display: block; margin-bottom: 6px; }
+.rotacion-orden button { padding: 6px 12px; margin-right: 4px; }
+.rotacion-conflicto { background: #fff3eb; border-color: #b84413; }
 @media(max-width: 640px) { .hoja-matriz tbody th { min-width: 175px; max-width: 190px; } .hoja-filtros label { width: 100%; } }
 
 .hoja-cuadro { --hoja-marca: var(--ui-marca, var(--coop-primario, #1b3f68)); border: 1px solid var(--ui-borde, #dce3ed); border-radius: 22px; background: white; overflow: hidden; box-shadow: 0 5px 24px #20304708; margin-block: 24px; }
@@ -72,4 +79,8 @@
 .hoja-detalle > div { padding: 14px; background: #f8fafc; border: 1px solid #e7ecf2; border-radius: 12px; }
 .hoja-detalle dt { color: #64748b; font-size: .8rem; }
 .hoja-detalle dd { margin: 6px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.rotacion-cuadro .hoja-estados .rotacion-estado-conflicto { color: #b42318; background: #fff1f0; border-color: #f5bbb4; }
+.rotacion-cuadro .hoja-estados .rotacion-estado-conflicto::before { background: #b42318; }
+#root .rotacion-cuadro button.rotacion-tarjeta-conflicto { background: #fff7f6; border: 1px solid #ef9b90; }
+.rotacion-aviso-conflicto { color: #b42318; font-size: .76rem; }
 @media(max-width: 640px) { .hoja-cuadro-cabecera, .hoja-herramientas { padding: 14px; } .hoja-buscar { width: 100%; } .hoja-periodo { width: 100%; justify-content: space-between; } #root .hoja-vista-unidades tbody th, #root .hoja-vista-unidades thead th:first-child { min-width: 120px; } .hoja-detalle { grid-template-columns: 1fr; } }
