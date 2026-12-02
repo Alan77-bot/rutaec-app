@@ -17,5 +17,7 @@ El precio no se calcula en el navegador. Cuando el líder entregue la fórmula d
 
 ## Pruebas
 
+La vigencia de `precio_desde` se evalúa en la fecha de salida del servicio en Ecuador continental, igual que la consulta de reservas, no en CURRENT_DATE. La prueba HTTP/PostgreSQL en gestion.integration.test.ts cubre salida futura con vigencia exacta en su fecha y rechazo al rol cliente, sin modificar snapshots publicados.
+
 - Frontend: `node --test tests/*.test.mjs` en `frontend/` (contrato de ventanilla).
 - Falta ejecutar, con base de datos de pruebas, la venta de ventanilla de punta a punta.
