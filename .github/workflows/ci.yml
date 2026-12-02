@@ -86,6 +86,11 @@ jobs:
           for file in database/init/rutaec_programaciones.sql database/init/rutaec_rol_chofer.sql database/init/rutaec_personal_bus.sql database/init/rutaec_viajes_chofer.sql; do
             docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_ci -v ON_ERROR_STOP=1 < "$file"
           done
+      - name: CDCA-42 | Historial de selección de publicidad
+        working-directory: .
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_ci -v ON_ERROR_STOP=1 < database/init/rutaec_publicidad_selecciones.sql
       - name: Suite completa con PostgreSQL
         run: npm test
         env:

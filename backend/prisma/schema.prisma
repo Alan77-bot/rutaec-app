@@ -1128,6 +1128,18 @@ model publicidad_cupos_historial {
   creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   @@schema("rutaec")
 }
+// Claves foráneas e índice instalados mediante rutaec_publicidad_selecciones.sql.
+model publicidad_selecciones_historial {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cooperativa_id String @db.Uuid
+  frecuencia_id String @db.Uuid
+  actor_id String @db.Uuid
+  seleccionada Boolean
+  permiso_snapshot Json
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@index([cooperativa_id,creado_en(sort: Desc)],map:"publicidad_selecciones_historial_coop_fecha")
+  @@schema("rutaec")
+}
 
 model planos_bus {
   bus_id String @id @db.Uuid
