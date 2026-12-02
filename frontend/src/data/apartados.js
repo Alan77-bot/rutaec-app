@@ -10,6 +10,7 @@ export const apartadosGerente = [
   { id:'rutas', icono:'↗', titulo:'Rutas y frecuencias' },
   { id:'resoluciones', icono:'▤', titulo:'Resoluciones' },
   { id:'grupos', icono:'▦', titulo:'Grupos de buses' },
+  { id:'categorias', icono:'▦', titulo:'Categorías de asiento' },
   { id:'buses', icono:'▣', titulo:'Flota de buses' },
   { id:'asientos', icono:'▥', titulo:'Distribución de asientos' },
   { id:'oficinistas', icono:'◎', titulo:'Equipo de oficinistas' },

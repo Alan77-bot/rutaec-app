@@ -123,6 +123,16 @@ export async function actualizarDistribucionBus(
       );
     }
 
+    const codigos = [...new Set(asientos.map(a => a.categoria.trim().toUpperCase()))].sort();
+    for (const codigo of codigos) {
+      const categoria = await tx.$queryRaw<{ codigo: string }[]>`
+        SELECT codigo FROM rutaec.categorias_asiento
+        WHERE cooperativa_id = ${cooperativaId}::uuid AND codigo = ${codigo} AND activa
+        FOR SHARE
+      `;
+      if (!categoria.length) return fallo("Categoría inactiva o ajena a la cooperativa", 409);
+    }
+
     await tx.asientos_bus.deleteMany({
       where: { bus_id: busId },
     });
