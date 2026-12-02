@@ -1,3 +1,4 @@
+import publicidadRoutes from "../modules/publicidad/publicidad.routes.js";
 import { Router } from "express";
 
 import usuariosRoutes from "../modules/usuarios/usuarios.routes.js";
@@ -22,6 +23,7 @@ import revisionesRoutes from "../modules/pagos/revisiones.routes.js";
 import incidenciasRoutes from "../modules/pagos/incidencias.routes.js";
 
 const router = Router();
+router.use("/publicidad", publicidadRoutes);
 
 router.use("/usuarios", usuariosRoutes);
 router.use("/cooperativas", cooperativasRoutes);

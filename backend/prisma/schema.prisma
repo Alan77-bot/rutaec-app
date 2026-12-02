@@ -932,3 +932,34 @@ model viajes {
   @@index([cooperativa_id, estado, cierre_ventas], map: "viajes_cooperativa_idx")
   @@schema("rutaec")
 }
+
+// CDCA-31 / PUB-03. FK, checks, vista y auditoría en rutaec_publicidad.sql.
+model publicidad_cupos {
+  cooperativa_id String @id @db.Uuid
+  modalidad String
+  cupo Int
+  habilitada Boolean @default(false)
+  desde DateTime @db.Date
+  hasta DateTime @db.Date
+  version Int @default(1)
+  actualizado_por String @db.Uuid
+  actualizado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@schema("rutaec")
+}
+model publicidad_selecciones {
+  cooperativa_id String @db.Uuid
+  frecuencia_id String @db.Uuid
+  seleccionado_por String @db.Uuid
+  seleccionado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@id([cooperativa_id,frecuencia_id])
+  @@schema("rutaec")
+}
+model publicidad_cupos_historial {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cooperativa_id String @db.Uuid
+  anterior Json?
+  nuevo Json
+  actor_id String @db.Uuid
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@schema("rutaec")
+}
