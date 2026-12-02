@@ -1,16 +1,12 @@
-import Dialogo from "../../components/ui/Dialogo";
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { useBusquedaViajes } from "./useBusquedaViajes";
-import { useCiudades } from "./useCiudades";
-import { usePersonalizacion } from "../../context/PersonalizacionContext";
-import { urlCompra } from "./reservas.enlaces";
-import {
-  OPCIONES_FRANJA,
-  OPCIONES_ORDEN,
-  filtrarPorFranja,
-  ordenarViajes,
-} from "./reservas.orden";
+import OpinionesCooperativa from "../valoraciones/OpinionesCooperativa"
+import Dialogo from '../../components/ui/Dialogo'
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useBusquedaViajes } from './useBusquedaViajes'
+import { useCiudades } from './useCiudades'
+import { usePersonalizacion } from '../../context/PersonalizacionContext'
+import { urlCompra } from './reservas.enlaces'
+import { OPCIONES_FRANJA, OPCIONES_ORDEN, filtrarPorFranja, ordenarViajes } from './reservas.orden'
 
 import { TIPOS_BUS, fotoBus } from "../../data/mock";
 import CoopLogo from "../../components/CoopLogo";
@@ -20,81 +16,35 @@ import FiltroCooperativa from "../../components/FiltroCooperativa";
 function Modal({ viaje, onCerrar }) {
   const b = viaje.bus;
   return (
-    <Dialogo
-      overlayProps={{ className: "modal-fondo", onClick: onCerrar }}
-      panelProps={{ className: "modal", onClick: (e) => e.stopPropagation() }}
-    >
-      <button className="modal-x" onClick={onCerrar}>
-        ✕
-      </button>
-      <img
-        src={b.imagen || fotoBus(null, b.tipo)}
-        alt={TIPOS_BUS[b.tipo].nombre}
-        className="modal-bus foto"
-      />
-      <div className="modal-tit">
-        <CoopLogo coop={viaje.coop} size={44} />
-        <h3>
-          Bus N.º {b.numero} · {viaje.coop.nombre}
-        </h3>
-      </div>
-      <dl className="ficha">
-        <div>
-          <dt>Tipo</dt>
-          <dd>{TIPOS_BUS[b.tipo].nombre}</dd>
-        </div>
-        <div>
-          <dt>Placa</dt>
-          <dd>{b.placa}</dd>
-        </div>
-        <div>
-          <dt>Chasis</dt>
-          <dd>{b.chasis}</dd>
-        </div>
-        <div>
-          <dt>Carrocería</dt>
-          <dd>{b.carroceria}</dd>
-        </div>
-        <div>
-          <dt>Capacidad</dt>
-          <dd>{b.capacidad} asientos</dd>
-        </div>
-        <div>
-          <dt>Salida</dt>
-          <dd>
-            {viaje.horaSalida} · {viaje.origenTerminal}
-          </dd>
-        </div>
-        <div>
-          <dt>Llegada</dt>
-          <dd>
-            {viaje.horaLlegada} · {viaje.destinoTerminal}
-          </dd>
-        </div>
-      </dl>
-      {viaje.paradas.length > 0 && (
-        <div className="paradas-txt">
-          <b>Recorrido</b>
-          <ol
-            style={{
-              listStyle: "none",
-              padding: 0,
-              margin: "8px 0 0",
-              display: "grid",
-              gap: 6,
-            }}
-          >
-            {viaje.paradas.map((p) => (
-              <li key={p.orden} style={{ display: "flex", gap: 12 }}>
-                <b style={{ minWidth: 48 }}>{p.hora}</b>
-                <span>{p.terminal}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </Dialogo>
-  );
+    <Dialogo overlayProps={{"className": "modal-fondo", "onClick": onCerrar}} panelProps={{"className": "modal", "onClick": (e) => e.stopPropagation()}}>
+        <button className="modal-x" onClick={onCerrar}>✕</button>
+        <img src={b.imagen || fotoBus(null, b.tipo)} alt={TIPOS_BUS[b.tipo].nombre} className="modal-bus foto" />
+        <div className="modal-tit"><CoopLogo coop={viaje.coop} size={44} /><h3>Bus N.º {b.numero} · {viaje.coop.nombre}</h3></div>
+        <dl className="ficha">
+          <div><dt>Tipo</dt><dd>{TIPOS_BUS[b.tipo].nombre}</dd></div>
+          <div><dt>Placa</dt><dd>{b.placa}</dd></div>
+          <div><dt>Chasis</dt><dd>{b.chasis}</dd></div>
+          <div><dt>Carrocería</dt><dd>{b.carroceria}</dd></div>
+          <div><dt>Capacidad</dt><dd>{b.capacidad} asientos</dd></div>
+          <div><dt>Salida</dt><dd>{viaje.horaSalida} · {viaje.origenTerminal}</dd></div>
+          <div><dt>Llegada</dt><dd>{viaje.horaLlegada} · {viaje.destinoTerminal}</dd></div>
+        </dl>
+        {viaje.paradas.length > 0 && (
+          <div className="paradas-txt">
+            <b>Recorrido</b>
+            <ol style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: 6 }}>
+              {viaje.paradas.map((p) => (
+                <li key={p.orden} style={{ display: 'flex', gap: 12 }}>
+                  <b style={{ minWidth: 48 }}>{p.hora}</b>
+                  <span>{p.terminal}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {viaje.coop?.id && <OpinionesCooperativa cooperativaId={viaje.coop.id}/>}
+      </Dialogo>
+  )
 }
 
 export default function Resultados() {

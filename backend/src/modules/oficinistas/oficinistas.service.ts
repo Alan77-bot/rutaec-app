@@ -2,6 +2,7 @@
 import { prisma } from "../../lib/prisma.js";
 import { ErrorAutenticacion } from "../usuarios/usuarios.service.js";
 import bcrypt from "bcryptjs";
+import { esCorreoValido } from "../usuarios/correo.validacion.js";
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -488,7 +489,7 @@ export async function registrarNuevoOficinista(
   const telefono = leerTexto("telefono", 10);
   const clave = datos.clave;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+  if (!esCorreoValido(correo)) {
     throw new ErrorAutenticacion(400, "El correo no es válido.");
   }
 

@@ -93,7 +93,7 @@ async function guardar(req: import('express').Request, res: import('express').Re
   const coop = s.rol === 'cooperativa' ? s.coopId : b.cooperativa_id;
   if (recurso !== 'politicas' && (typeof coop !== 'string' || !UUID.test(coop))) throw new ErrorGestion(400, 'Selecciona una cooperativa.');
   if (recurso === 'grupos') {
-    if (!['LARGA_DISTANCIA','CANTONAL','LOCAL'].includes(String(b.tipo))) throw new ErrorGestion(400,'Tipo de grupo inválido.');
+    if (!['LARGA_DISTANCIA','CANTONAL','LOCAL','PROVINCIAL','REGIONAL'].includes(String(b.tipo))) throw new ErrorGestion(400,'Tipo de grupo inválido.');
     const data={nombre:texto(b.nombre,'nombre'),tipo:String(b.tipo),activo:b.activo!==false};
     if (id) {
       if (!await prisma.grupos_buses.findFirst({where:{id,cooperativa_id:String(coop)}})) throw new ErrorGestion(404,'Grupo no encontrado.');
