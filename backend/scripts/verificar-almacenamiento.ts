@@ -54,5 +54,5 @@ for (const dir of DIRECTORIOS) {
 }
 
 await prisma.$disconnect();
-console.log(fallos ? `\nResultado: ${fallos} problema(s). No reintentes cobros ni regeneres documentos: sigue el procedimiento de docs/09_procedimientos_cambio.md.` : "\nResultado: almacenamiento correcto.");
+console.log(fallos ? `\nResultado: ${fallos} problema(s). No reintentes cobros ni regeneres documentos: sigue el procedimiento de docs/09_cambio_emergencia_almacenamiento.md.` : "\nResultado: almacenamiento correcto.");
 process.exit(fallos ? 1 : 0);
