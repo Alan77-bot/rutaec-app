@@ -54,6 +54,13 @@
 .pch-pasos li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; font-size: .9rem; }
 .pch-pasos b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pch-marca); color: #fff; font-size: .8rem; }
 .pch-nota { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 12px; background: #f7f9fc; font-size: .85rem; }
+.pch-filtros { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.pch-filtros label { display: grid; gap: 6px; flex: 1; min-width: 140px; }
+.pch-viaje { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--pch-borde); border-left: 4px solid var(--pch-marca); border-radius: 14px; }
+.pch-viaje h3 { margin: 8px 0; }
+.pch-viaje p { margin: 0; }
+.pch-paradas { display: grid; gap: 14px; padding-left: 22px; }
+.pch-paradas span { display: block; color: var(--pch-suave); font-size: .85rem; margin-top: 5px; }
 
 @media (max-width: 860px) {
   .pch { padding: 16px 12px 40px; }
