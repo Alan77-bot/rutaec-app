@@ -7,6 +7,7 @@ import { obtenerCooperativas } from './services/cooperativas.service'
 import { busesService } from './services/buses.service'
 import GestionValoraciones from "../valoraciones/GestionValoraciones"
 import TabOficinistas from './TabOficinistas'
+import TabChoferes from './TabChoferes'
 import TabFlota from './TabFlota'
 import TabPersonalizacion from './TabPersonalizacion'
 import Rutas from '../rutas/Rutas'
@@ -158,6 +159,7 @@ export default function PanelCoop() {
       {tab === 'categorias' && <TabCategorias />}
 
       {tab === 'oficinistas' && <TabOficinistas />}
+      {tab === 'choferes' && <TabChoferes />}
 
       {tab === 'personalizacion' && (identidad ? <TabPersonalizacion coop={identidad} /> : <p role="status">Cargando personalización…</p>)}
     </div>

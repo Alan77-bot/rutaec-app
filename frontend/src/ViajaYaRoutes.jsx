@@ -35,6 +35,7 @@ import RestablecerContrasena from "./modules/usuarios/RestablecerContrasena";
 import { esPersonal, inicioPorRol } from './data/acceso';
 import SelectorCooperativa from './components/SelectorCooperativa';
 import CorreoLocal from './modules/usuarios/CorreoLocal';
+import PanelChofer from './modules/chofer/PanelChofer';
 
 function Inicio() {
   const { sesion } = useApp();
@@ -43,7 +44,7 @@ function Inicio() {
 
 function BusquedaPermitida() {
   const { sesion } = useApp();
-  return ['admin', 'cooperativa'].includes(sesion?.rol) ? <Navigate to={inicioPorRol(sesion.rol)} replace /> : <Resultados />;
+  return ['admin', 'cooperativa', 'chofer'].includes(sesion?.rol) ? <Navigate to={inicioPorRol(sesion.rol)} replace /> : <Resultados />;
 }
 
 function Protegida({ roles, children }) {
@@ -104,7 +105,7 @@ export default function ViajaYaRoutes() {
           <Route path="/" element={<Inicio />} />
           <Route path="/ingresar" element={<Login />} />
           <Route path="/correo-local" element={<CorreoLocal />} />
-          <Route path="/perfil" element={<Protegida roles={["admin", "cooperativa", "oficinista", "usuario"]}><Perfil /></Protegida>} />
+          <Route path="/perfil" element={<Protegida roles={["admin", "cooperativa", "oficinista", "chofer", "usuario"]}><Perfil /></Protegida>} />
 
           <Route path="/buscar" element={<BusquedaPermitida />} />
           <Route path="/descuentos" element={<Protegida roles={["usuario"]}><Descuentos /></Protegida>} />
@@ -206,6 +207,8 @@ export default function ViajaYaRoutes() {
               </Protegida>
             }
           />
+
+          <Route path="/chofer" element={<Protegida roles={["chofer"]}><PanelChofer /></Protegida>} />
 
           <Route path="/acceso-denegado" element={<AccesoDenegado />} />
 

@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { RequestHandler } from "express";
 import cookieParser from "cookie-parser";
 import { ErrorAutenticacion, obtenerSesion } from "../usuarios/usuarios.service.js";
+import { fueraDelAlcanceDelChofer, MENSAJE_FUERA_DE_ALCANCE } from "../../middlewares/alcance-chofer.js";
 import {
   abordarBoleto,
   detalleBoleto,
@@ -21,7 +22,12 @@ const exigirSesion: RequestHandler = async (req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
 
   try {
-    res.locals.sesion = await obtenerSesion(req.cookies?.rutaec_sesion);
+    const sesion = await obtenerSesion(req.cookies?.rutaec_sesion);
+    if (fueraDelAlcanceDelChofer(sesion.rol, req.originalUrl)) {
+      res.status(403).json({ error: MENSAJE_FUERA_DE_ALCANCE });
+      return;
+    }
+    res.locals.sesion = sesion;
     next();
   } catch (error) {
     if (error instanceof ErrorAutenticacion) {

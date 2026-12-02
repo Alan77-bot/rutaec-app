@@ -15,6 +15,7 @@ export const apartadosGerente = [
   { id:'categorias', icono:'▦', titulo:'Categorías de asiento' },
   { id:'buses', icono:'▣', titulo:'Flota de buses' },
   { id:'oficinistas', icono:'◎', titulo:'Equipo de oficinistas' },
+  { id:'choferes', icono:'◉', titulo:'Equipo de choferes' },
   { id:'cuentas', icono:'$', titulo:'Cuentas bancarias' },
   { id:'opiniones', icono:'☆', titulo:'Opiniones de viajes' },
   { id:'personalizacion', icono:'◈', titulo:'Personalización' },
