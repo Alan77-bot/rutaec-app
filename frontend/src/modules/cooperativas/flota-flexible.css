@@ -1,0 +1,938 @@
+.flota-flex {
+  max-width: 1150px;
+  margin: 0 auto;
+  color: var(--texto, #17243a);
+}
+.flota-flex p {
+  line-height: 1.55;
+}
+.flota-flex label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.flota-flex input,
+.flota-flex select {
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem;
+  border: 1px solid #bdcddd;
+  border-radius: 8px;
+  background: #fff;
+  color: #17243a;
+  font: inherit;
+}
+.flota-flex input[type="color"] {
+  max-width: 120px;
+  padding: 4px;
+}
+.flota-flex .ff-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ff-check input {
+  width: 20px;
+  min-height: 20px;
+}
+.ff-card {
+  padding: 20px;
+  border: 1px solid #d6e0eb;
+  background: white;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.ff-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.ff-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 12px;
+}
+.ff-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.ff-color {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  margin-right: 8px;
+}
+.flota-flex [role="alert"] {
+  padding: 12px;
+  background: #fff0f0;
+  border: 1px solid #efb3b3;
+  border-radius: 10px;
+  color: #8b1524;
+}
+.flota-flex [role="status"] {
+  padding: 12px;
+  background: #e9f5ef;
+  border-radius: 10px;
+}
+.ff-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 18px;
+  align-items: start;
+}
+.ff-map-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.ff-map {
+  display: grid;
+  gap: 7px;
+  width: max-content;
+  padding: 18px;
+  background: #f1f5f9;
+  border-radius: 12px;
+}
+.ff-cell {
+  width: 58px;
+  height: 57px;
+  border: 1px dashed #a6b7c8;
+  border-radius: 8px;
+  background: white;
+  color: #344b63;
+  font: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ff-cell strong {
+  font-size: 16px;
+}
+.ff-cell[data-seat="true"] {
+  border: 2px solid var(--seat-color, #1d3f68);
+  background: #fff;
+}
+.ff-cell[aria-pressed="true"] {
+  outline: 3px solid #f2a33a;
+  outline-offset: 1px;
+}
+.ff-cell:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.ff-cell small {
+  max-width: 52px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ff-tool {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #aac0d2;
+  border-radius: 8px;
+  background: white;
+  color: #16324f;
+  cursor: pointer;
+}
+.ff-tool[aria-pressed="true"] {
+  background: var(--coop-primario, #16324f);
+  color: white;
+}
+.ff-editor {
+  display: grid;
+  gap: 12px;
+}
+.ff-muted {
+  color: #53687c;
+}
+.ff-sticky {
+  position: sticky;
+  top: 15px;
+}
+.bus-asistente-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(10, 24, 43, 0.68);
+  backdrop-filter: blur(5px);
+}
+.bus-asistente {
+  width: min(1220px, 100%);
+  max-width: 1220px;
+  max-height: 94vh;
+  overflow: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 28px;
+  border-radius: 22px;
+  background: #f8fafc;
+  box-shadow: 0 25px 80px #0004;
+}
+/* El diálogo general fija 680px con !important. Este asistente necesita su propio ancho. */
+#root .ui-dialogo.bus-asistente {
+  width: min(1380px, calc(100vw - 40px)) !important;
+  max-width: 1380px !important;
+  min-width: 0;
+  max-height: calc(100dvh - 32px) !important;
+  padding: 26px !important;
+  overflow-x: hidden !important;
+}
+#root .ui-dialogo-fondo.bus-asistente-fondo {
+  padding: 16px !important;
+  overflow: hidden;
+}
+.bus-asistente .lego-layout {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+.bus-asistente .lego-layout > * {
+  min-width: 0;
+}
+.lego-plantillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+}
+.lego-plantillas label {
+  flex: 1;
+  min-width: min(280px, 100%);
+}
+.lego-plantillas .lego-capacidad-campo {
+  flex: 0 1 180px;
+  min-width: 150px;
+}
+.lego-conductor,
+.lego-ingreso {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+.lego-cabina-opciones {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.lego-cabina-opciones small {
+  display: block;
+  margin-top: 8px;
+  color: #64748b;
+  line-height: 1.5;
+}
+.lego-ayudante {
+  --seat-color: #64748b;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.lego-ayudante small {
+  font-size: 11px;
+  font-weight: 600;
+}
+.lego-frente:has(.lego-ayudante) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  text-align: center;
+  align-items: end;
+}
+.lego-conductor small,
+.lego-ingreso small {
+  font-size: 11px;
+  font-weight: 600;
+}
+.lego-ingreso b {
+  font-size: 30px;
+  line-height: 1;
+}
+.bus-asistente .lego-celda.con-elemento {
+  width: 100%;
+}
+.bus-asistente .lego-celda.con-elemento small {
+  font-size: 11px;
+}
+.bus-asistente .lego-scroll {
+  width: 100%;
+  box-sizing: border-box;
+}
+.bus-asistente .lego-pieza:disabled {
+  cursor: default;
+}
+.bus-asistente .lego-lienzo {
+  overflow: hidden;
+}
+@media (max-width: 1050px) {
+  .bus-asistente .lego-layout {
+    grid-template-columns: 1fr;
+  }
+  .bus-asistente .lego-paleta {
+    position: static;
+  }
+  .bus-asistente .lego-piezas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .bus-asistente .lego-propiedades {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    align-items: center;
+  }
+}
+@media (max-width: 600px) {
+  #root .ui-dialogo.bus-asistente {
+    width: calc(100vw - 12px) !important;
+    max-height: calc(100dvh - 12px) !important;
+    padding: 14px !important;
+  }
+  #root .ui-dialogo-fondo.bus-asistente-fondo {
+    padding: 6px !important;
+  }
+  .bus-asistente .lego-lienzo {
+    padding: 10px;
+  }
+  .bus-asistente .lego-bus {
+    padding: 18px 10px 12px;
+  }
+}
+@media (max-width: 400px) {
+  .bus-asistente .lego-grid {
+    --lego-celda: 40px;
+    gap: 8px 6px;
+  }
+  .bus-asistente .lego-celda {
+    width: var(--lego-celda);
+    height: 49px;
+  }
+  .bus-asistente .lego-sillon {
+    width: 34px;
+    height: 42px;
+  }
+}
+.bus-asistente-cab {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: start;
+}
+.bus-asistente h2,
+.bus-asistente h3 {
+  margin: 0 0 8px;
+  color: #1b304b;
+}
+.bus-asistente h4 {
+  color: #1b304b;
+  margin: 10px 0;
+}
+.bus-asistente-cab p {
+  margin: 0;
+  color: #64748b;
+}
+.bus-pasos {
+  display: flex;
+  gap: 10px;
+  margin: 24px 0;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #dbe4ee;
+}
+.bus-pasos button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 10px;
+  background: #fff;
+  color: #526171;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.bus-pasos button b {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e8edf3;
+  flex-shrink: 0;
+}
+.bus-pasos button[aria-current="step"] {
+  color: #fff;
+  background: var(--coop-primario, #1d426d);
+  border-color: transparent;
+}
+.bus-pasos button[aria-current="step"] b {
+  background: #ffffff30;
+}
+.bus-datos {
+  padding: 20px;
+  background: white;
+  border: 1px solid #dbe4ee;
+  border-radius: 14px;
+}
+.bus-datos fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.bus-datos input[readonly] {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.bus-imagen-preview {
+  margin: 16px 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bus-imagen-preview img {
+  width: 220px;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid #dbe4ee;
+}
+.bus-personal-nota {
+  display: block;
+  font-weight: normal;
+  color: #64748b;
+  margin-top: 5px;
+}
+.bus-personal-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+  margin: 20px 0;
+}
+.bus-personal-selector {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #d6e0eb;
+  border-radius: 14px;
+  background: #fff;
+}
+.bus-personal-selector-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.bus-personal-selector-cab h4 {
+  margin: 0;
+}
+.bus-personal-selector-cab > span {
+  font-size: 13px;
+  color: #53687c;
+}
+.bus-personal-elegidos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-height: 148px;
+  overflow-y: auto;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.bus-personal-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding-left: 12px;
+  border: 1px solid #bdd1e4;
+  border-radius: 22px;
+  background: #edf4fb;
+  color: #1b304b;
+}
+.bus-personal-etiqueta > span {
+  overflow-wrap: anywhere;
+}
+.bus-personal-etiqueta button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #1b304b;
+  font-size: 22px;
+  cursor: pointer;
+}
+.bus-personal-etiqueta button:hover {
+  background: #dce9f6;
+}
+.bus-personal-busqueda {
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.bus-personal-tabla-scroll {
+  max-height: 320px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #dbe4ee;
+  border-radius: 10px;
+}
+.bus-personal-tabla-scroll:focus-visible {
+  outline: 3px solid #e8a243;
+  outline-offset: 2px;
+}
+.bus-personal-tabla {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  text-align: left;
+}
+.bus-personal-tabla th,
+.bus-personal-tabla td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #e5ebf2;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.bus-personal-tabla th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f1f5f9;
+  color: #344b63;
+  font-size: 12px;
+}
+.bus-personal-tabla tr:last-child td {
+  border-bottom: 0;
+}
+.bus-personal-tabla tr[data-seleccionado="true"] td {
+  background: #edf4fb;
+}
+.bus-personal-tabla .bus-personal-check-col {
+  width: 44px;
+  padding: 0;
+  text-align: center;
+}
+.bus-personal-tabla .bus-personal-estado-col {
+  width: 38%;
+}
+.bus-personal-tabla input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 12px;
+  padding: 0;
+  vertical-align: middle;
+  accent-color: var(--coop-primario, #1d426d);
+  cursor: pointer;
+}
+.bus-personal-tabla input[type="checkbox"]:disabled {
+  cursor: default;
+}
+.bus-personal-disponible {
+  color: #176348;
+}
+.bus-personal-no-disponible {
+  color: #6b5862;
+}
+.bus-personal-tabla .bus-personal-vacio {
+  padding: 24px 12px;
+  text-align: center;
+  color: #53687c;
+}
+.bus-personal-selector .bus-personal-ayuda {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #53687c;
+}
+.bus-personal-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .bus-personal-columnas {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .bus-personal-selector {
+    padding: 14px;
+  }
+}
+.bus-asistente-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding-top: 18px;
+  margin-top: 20px;
+  border-top: 1px solid #dbe4ee;
+}
+.bus-asistente-pie .ff-actions {
+  margin: 0;
+}
+.lego-cabecera {
+  justify-content: space-between;
+  align-items: center;
+}
+.lego-cabecera p {
+  margin: 0;
+  color: #64748b;
+}
+.lego-cupo {
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: #fff0d5;
+  color: #805111;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.lego-cupo.completo {
+  background: #dcfce7;
+  color: #166534;
+}
+.lego-layout {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.lego-paleta {
+  position: sticky;
+  top: 0;
+}
+.lego-piezas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.lego-pieza {
+  min-height: 82px;
+  padding: 9px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #dbe4ee;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  cursor: grab;
+  font: inherit;
+  font-size: 12px;
+}
+.lego-pieza[aria-pressed="true"] {
+  background: #e7f1fa;
+  outline: 2px solid #28567f;
+}
+.lego-pieza-icono {
+  display: flex;
+  gap: 2px;
+  font-size: 24px;
+  font-weight: bold;
+  color: #42637d;
+}
+.lego-pieza-icono .lego-sillon {
+  width: 15px;
+  height: 23px;
+  border-width: 1px;
+  border-radius: 4px;
+}
+.lego-pieza-icono .lego-sillon i {
+  height: 5px;
+  bottom: 3px;
+}
+.lego-pieza-icono .lego-sillon::before,
+.lego-pieza-icono .lego-sillon::after {
+  width: 2px;
+  height: 9px;
+  bottom: 4px;
+}
+.lego-aviso {
+  font-size: 13px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #eaf2fa;
+}
+.lego-aviso button {
+  font: inherit;
+  color: #1d426d;
+  text-decoration: underline;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+.lego-leyenda {
+  display: flex;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  font-size: 12px;
+}
+.lego-leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lego-leyenda i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.lego-propiedades {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  border-top: 1px solid #dbe4ee;
+  padding-top: 12px;
+}
+.lego-controles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(75px, 1fr));
+  gap: 12px;
+  max-width: 500px;
+  margin: 0 auto 20px;
+  align-items: end;
+}
+.lego-controles > button {
+  grid-column: 1 / -1;
+}
+.lego-scroll {
+  overflow-x: auto;
+  padding: 8px;
+}
+.lego-bus {
+  width: max-content;
+  margin: 0 auto;
+  background: #f8fafc;
+  padding: 25px 24px 14px;
+  border: 2px solid #dbe4ee;
+  border-radius: 45px 45px 20px 20px;
+  box-shadow: inset 0 0 0 5px white;
+}
+.lego-frente {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  border-bottom: 1px solid #dbe4ee;
+  padding: 0 5px 20px;
+  margin-bottom: 20px;
+  color: #718096;
+  font-size: 12px;
+}
+.lego-frente span:first-child {
+  font-size: 28px;
+}
+.lego-frente span:last-child {
+  font-size: 23px;
+}
+.lego-grid {
+  display: grid;
+  gap: 10px 8px;
+}
+.lego-celda {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 55px;
+  padding: 2px;
+  background: transparent;
+  border: 1px dashed #dce5ee;
+  border-radius: 9px;
+  color: #9dadbd;
+  cursor: pointer;
+  font: inherit;
+}
+.lego-celda.con-asiento {
+  border: 0;
+  color: var(--seat-color);
+  cursor: grab;
+}
+.lego-sillon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 46px;
+  border: 2px solid currentColor;
+  border-radius: 9px 9px 6px 6px;
+  background: color-mix(in srgb, var(--seat-color, #38708a) 10%, white);
+  color: var(--seat-color, #38708a);
+  box-sizing: border-box;
+}
+.lego-sillon span {
+  font-size: 14px;
+  font-weight: 800;
+  padding-bottom: 7px;
+}
+.lego-sillon i {
+  position: absolute;
+  bottom: 6px;
+  height: 9px;
+  border-top: 2px solid currentColor;
+  width: 100%;
+}
+.lego-sillon::before,
+.lego-sillon::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 17px;
+  bottom: 6px;
+  background: currentColor;
+  border-radius: 4px;
+}
+.lego-sillon::before {
+  left: -4px;
+}
+.lego-sillon::after {
+  right: -4px;
+}
+.lego-celda[aria-pressed="true"] {
+  outline: 3px solid #e8a243;
+  outline-offset: 2px;
+}
+.lego-celda.con-elemento {
+  background: #e9edf5;
+  color: #40586f;
+  border: 1px solid #c8d5e0;
+  cursor: grab;
+}
+.lego-celda.con-elemento b {
+  font-size: 22px;
+  line-height: 1;
+}
+.lego-celda small {
+  font-size: 9px;
+}
+.lego-celda.pasillo {
+  border-color: transparent;
+  color: #cbd5e1;
+  cursor: default;
+}
+.lego-celda.destino {
+  outline: 2px solid #2c80bb;
+  background: #dbeefe;
+}
+.lego-celda .lego-insignia {
+  position: absolute;
+  bottom: 0;
+  right: -1px;
+  border-radius: 5px;
+  padding: 1px 3px;
+  color: #1d426d;
+  background: #fff;
+}
+.lego-atras {
+  color: #94a3b8;
+  text-align: center;
+  font-size: 11px;
+  margin-top: 18px;
+}
+.lego-pendientes {
+  border: 1px solid #f2d5a2;
+  background: #fff9ed;
+  border-radius: 12px;
+  padding: 14px;
+  color: #805111;
+}
+.lego-pendientes ul {
+  margin: 8px 0 0;
+}
+.bus-asistente button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.bus-asistente button:focus-visible {
+  outline: 3px solid #e8a243;
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
+  .bus-asistente-fondo {
+    padding: 8px;
+  }
+  .bus-asistente {
+    padding: 16px;
+    max-height: 97vh;
+    border-radius: 16px;
+  }
+  .bus-pasos {
+    gap: 5px;
+  }
+  .bus-pasos button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 6px;
+    padding: 9px 4px;
+  }
+  .lego-layout {
+    grid-template-columns: 1fr;
+  }
+  .lego-paleta {
+    position: static;
+  }
+  .lego-piezas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lego-pieza {
+    min-height: 78px;
+  }
+  .lego-lienzo {
+    min-width: 0;
+  }
+  .lego-bus {
+    padding: 22px 12px 14px;
+  }
+  .lego-cabecera {
+    align-items: start;
+  }
+  .bus-asistente-pie {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 800px) {
+  .ff-workspace {
+    grid-template-columns: 1fr;
+  }
+  .ff-sticky {
+    position: static;
+  }
+  .ff-card {
+    padding: 14px;
+  }
+}
+
+.flota-flex textarea {
+  width: 100%;
+  min-height: 80px;
+  box-sizing: border-box;
+  border: 1px solid #bdcddd;
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+  resize: vertical;
+}

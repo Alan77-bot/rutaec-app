@@ -7,7 +7,7 @@ import { conservarDatosReserva } from './compra.pasajeros'
 export default function CrearReserva({ pasajeros, viajeId, origen, destino, cooperativaId, cantidad, datosPrevios, onVolver }) {
   const nav = useNavigate()
   const { sesion } = useApp()
-  const [compradorId, setCompradorId] = useState(() => sesion?.rol === 'oficinista' ? sessionStorage.getItem('rutaec:comprador-ventanilla') ?? '' : '')
+  const [compradorId] = useState(() => sesion?.rol === 'oficinista' ? sessionStorage.getItem('rutaec:comprador-ventanilla') ?? '' : '')
   const [presencial] = useState(() => {try{return sesion?.rol==='oficinista'?JSON.parse(sessionStorage.getItem('rutaec:comprador-presencial')||'null'):null}catch{return null}})
   const [politicas,setPoliticas]=useState([]),[version,setVersion]=useState(0)
   const clave = useRef(crypto.randomUUID())
