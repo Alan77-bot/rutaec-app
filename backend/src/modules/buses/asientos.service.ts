@@ -76,6 +76,8 @@ export async function actualizarDistribucionBus(
       return fallo("Bus no encontrado en esta cooperativa", 404);
     }
 
+    const [plano] = await tx.$queryRaw<{version:number}[]>`SELECT version FROM rutaec.planos_bus WHERE bus_id=${busId}::uuid`;
+    if (plano) return fallo('Este bus utiliza un plano versionado.',409);
     if (asientos.length !== bus.capacidad) {
       return fallo(
         `La distribucion debe contener exactamente ${bus.capacidad} asientos`,

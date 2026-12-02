@@ -21,6 +21,7 @@ services:
       - ./database/init/rutaec_grupos_frecuencias.sql:/docker-entrypoint-initdb.d/06-rutaec-grupos-frecuencias.sql:ro
       - ./database/init/rutaec_categorias_asiento.sql:/docker-entrypoint-initdb.d/07-rutaec-categorias-asiento.sql:ro
       - ./database/init/rutaec_tarifas_frecuencia.sql:/docker-entrypoint-initdb.d/08-rutaec-tarifas-frecuencia.sql:ro
+      - ./database/init/rutaec_rol_chofer.sql:/docker-entrypoint-initdb.d/90-rutaec-rol-chofer.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s

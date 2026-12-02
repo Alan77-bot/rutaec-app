@@ -162,6 +162,7 @@ export async function programarViajes(
   if (bus.asientos_bus.some((a) => a.piso > bus.pisos)) {
     throw new ErrorHorarios(400, "El bus tiene asientos en un piso que no existe");
   }
+  // CDCA-37 valida las tarifas por código del catálogo al publicar.
 
   const paradas = frecuencia.rutas.paradas_ruta;
   if (paradas.length < 2) throw new ErrorHorarios(400, "La ruta necesita al menos 2 paradas");

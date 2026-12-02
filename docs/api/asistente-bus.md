@@ -1,0 +1,11 @@
+# Asistente del bus — CDCA-29 / issue #85
+
+Orden de integración: CDCA-27 (#82), CDCA-28 (#84) y CDCA-30 (#78), después esta rama. Todas nacen de develop; no contienen commits de las otras. La compilación se comprueba con esos contratos integrados. La migración rutaec_numeracion_bus.sql sigue las de categorías, planos/historial y personal. Respaldo y ON_ERROR_STOP; no borrar volúmenes.
+
+POST /api/flota/reservar-numero {solicitudId:UUID}: mismo usuario/cooperativa/UUID devuelve el mismo número. BUS-0001 y siguientes se calculan bajo bloqueo de cooperativa, considerando números usados y reservados. No renumera unidades existentes ni crea bus al abrir el formulario. Reservas abandonadas dejan huecos, no se reciclan. Número readonly, no suministrado por gerente.
+
+POST /api/flota/guardar-bus: bus {placa,color,marcaChasis,marcaCarroceria,pisos,capacidad,alcance,grupoId,anio,imagenUrl,comodidades}, asientos, configuraciones, personal:[UUID], version, reservaId para alta; id y asignacionesEsperadas:[IDs de asociaciones activas leídas] para editar. Versión obsoleta del plano o cambio de asignaciones desde otro endpoint recibe 409. Bloquea cooperativa, bus, catálogo y miembros. Guarda datos, asientos, plano y personal en una transacción. Respuesta incluye version y asignacionesVersion para posteriores guardados; nueva alta puede reintentarse con la reserva original sin duplicar.
+
+Flujo datos → distribución → personal con navegación validada; personal, imagen, año y comodidades opcionales. Capacidad en la distribución; cantonal/provincial/regional. Números de asientos automáticos. Categorías mantienen menú propio; distribución y personal se editan dentro de flota. Imagen de archivo se carga con el endpoint existente después del guardado; si falla, conserva el ID y permite reintentar sin crear otra unidad.
+
+Retirar personal conserva historia/cuenta; no crea roles ni permisos de viaje. No cambia viajes publicados ni snapshots. QA Alan: formulario por pasos, cancelación, foto fallida/reintento, concurrencia de números, dos editores, cambio externo de personal y atomicidad de errores. Reversión: deshabilitar asistente, conservar numeración reservada, planos y asociaciones con historia; nunca restaurar un respaldo sobre compras posteriores.
