@@ -871,6 +871,35 @@ model usuarios {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model valoraciones_viaje {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  boleto_id String @unique @db.Uuid
+  usuario_id String @db.Uuid
+  cooperativa_id String @db.Uuid
+  viaje_id String @db.Uuid
+  puntuacion Int
+  comentario String @default("")
+  oculta Boolean @default(false)
+  motivo_moderacion String?
+  moderado_por String? @db.Uuid
+  moderado_en DateTime? @db.Timestamptz(6)
+  version Int @default(1)
+  creada_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  actualizada_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@index([cooperativa_id,creada_en(sort: Desc)],map:"valoraciones_cooperativa_idx")
+  @@schema("rutaec")
+}
+
+model valoraciones_historial {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  valoracion_id String @db.Uuid
+  actor_id String @db.Uuid
+  anterior Json?
+  nuevo Json
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@schema("rutaec")
+}
+
 model validaciones_descuento {
   id                                                          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   pasajero_id                                                 String              @db.Uuid

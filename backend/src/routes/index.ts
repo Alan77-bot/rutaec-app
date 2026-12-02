@@ -1,3 +1,4 @@
+import valoracionesRoutes from "../modules/valoraciones/valoraciones.routes.js";
 import { Router } from "express";
 
 import usuariosRoutes from "../modules/usuarios/usuarios.routes.js";
@@ -35,6 +36,7 @@ router.use("/incidencias", incidenciasRoutes);
 router.use("/horarios", horariosRoutes);
 router.use("/reservas", reservasRoutes);
 router.use("/boletos", boletosRoutes);
+router.use("/valoraciones", valoracionesRoutes);
 router.use("/boletos", recibosRoutes);
 router.use("/notificaciones", avisosRoutes);
 router.use("/pagos", pagosRoutes);

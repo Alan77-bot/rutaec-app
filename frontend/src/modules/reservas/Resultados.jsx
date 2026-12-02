@@ -1,3 +1,4 @@
+import OpinionesCooperativa from "../valoraciones/OpinionesCooperativa"
 import Dialogo from '../../components/ui/Dialogo'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -40,6 +41,7 @@ function Modal({ viaje, onCerrar }) {
             </ol>
           </div>
         )}
+        {viaje.coop?.id && <OpinionesCooperativa cooperativaId={viaje.coop.id}/>}
       </Dialogo>
   )
 }

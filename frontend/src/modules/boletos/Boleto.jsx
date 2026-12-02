@@ -1,5 +1,7 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import ValoracionBoleto from "../valoraciones/ValoracionBoleto"
+import { useApp } from "../../context/AppContext"
 import Icon from '../../components/Icon'
 import CodigoQr from './CodigoQr'
 import { boletosService } from './services/boletos.service'
@@ -15,6 +17,7 @@ const fechaLarga = (v) =>
 const hora = (v) => new Date(v).toLocaleTimeString('es-EC', { timeZone: ZONA, hour: '2-digit', minute: '2-digit' })
 
 export default function Boleto() {
+  const { sesion } = useApp()
   const { id } = useParams()
   const [q] = useSearchParams()
   const [boleto, setBoleto] = useState(null)
@@ -85,6 +88,7 @@ export default function Boleto() {
         </div>
       </article>
 
+      {sesion?.rol === "usuario" && <ValoracionBoleto boletoId={boleto.id} />}
       <div className="acciones centro">
         <a className="btn btn-oscuro" href={boletosService.urlPdf(boleto.id)} download>
           <Icon n="download" size={17} /> Descargar PDF
