@@ -11,6 +11,7 @@ import { OPCIONES_FRANJA, OPCIONES_ORDEN, filtrarPorFranja, ordenarViajes } from
 import { TIPOS_BUS, fotoBus } from "../../data/mock";
 import CoopLogo from "../../components/CoopLogo";
 import { addDays, fechaLarga, hoy } from "../../data/fechas";
+import FiltroCooperativa from "../../components/FiltroCooperativa";
 
 function Modal({ viaje, onCerrar }) {
   const b = viaje.bus;
@@ -163,6 +164,8 @@ export default function Resultados() {
               ))}
             </select>
           </label>
+
+          <FiltroCooperativa />
 
           <label>
             Tipo de viaje
