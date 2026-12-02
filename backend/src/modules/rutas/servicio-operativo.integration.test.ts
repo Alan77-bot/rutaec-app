@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { guardarServicioOperativo } from './servicio-operativo.service.js';
+import { guardarServicioOperativo, eliminarRegistroSinUso } from './servicio-operativo.service.js';
 import { prisma } from '../../lib/prisma.js';
 
 describe('CDCA-34: persistencia y rollback en PostgreSQL', { skip: process.env.RUTAEC_TEST_DB !== '1' }, () => {
@@ -64,5 +64,15 @@ describe('CDCA-34: persistencia y rollback en PostgreSQL', { skip: process.env.R
     const segundo = entrada(); segundo.frecuencia.codigo = primero.frecuencia.codigo;
     await assert.rejects(guardarServicioOperativo(segundo, actor()), { estado: 409 });
     assert.equal((await pool.query('SELECT 1 FROM rutaec.rutas WHERE nombre=$1 AND cooperativa_id=$2', [segundo.ruta.nombre, coops[0]])).rowCount, 0);
+  });
+  it('elimina frecuencia sin viajes y después su ruta; impide borrar una ruta con frecuencias y registros ajenos', async () => {
+    const resultado = await guardarServicioOperativo(entrada(), actor());
+    await assert.rejects(eliminarRegistroSinUso('ruta', resultado.ruta_id, actor()), { estado: 409 });
+    await assert.rejects(eliminarRegistroSinUso('frecuencia', resultado.frecuencia_id, { rol: 'cooperativa', coopId: coops[1]! }), { estado: 403 });
+    await eliminarRegistroSinUso('frecuencia', resultado.frecuencia_id, actor());
+    assert.equal((await pool.query('SELECT 1 FROM rutaec.dias_frecuencia WHERE frecuencia_id=$1', [resultado.frecuencia_id])).rowCount, 0);
+    await eliminarRegistroSinUso('ruta', resultado.ruta_id, actor());
+    assert.equal((await pool.query('SELECT 1 FROM rutaec.rutas WHERE id=$1', [resultado.ruta_id])).rowCount, 0);
+    assert.equal((await pool.query('SELECT 1 FROM rutaec.paradas_ruta WHERE ruta_id=$1', [resultado.ruta_id])).rowCount, 0);
   });
 });

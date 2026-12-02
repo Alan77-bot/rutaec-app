@@ -4,9 +4,15 @@ import { useApp } from '../../context/AppContext'
 import { rutasService } from './services/rutas.service'
 import { horariosService } from '../horarios/services/horarios.service'
 import { horaLlegada } from '../horarios/horaLlegada'
+import './RutasFrecuencias.css'
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const vacio = () => ({ ruta_id: '', nombre: '', paradas: [{ terminal_id: '', minutos_desde_origen: 0 }, { terminal_id: '', minutos_desde_origen: '' }], codigo: '', resolucion_id: '', hora_salida: '', dias: [1, 2, 3, 4, 5] })
+const duracionTexto = minutos => {
+  const n = Number(minutos)
+  if (!Number.isFinite(n) || n <= 0) return 'Sin duración'
+  return [Math.floor(n / 60) ? `${Math.floor(n / 60)} h` : '', n % 60 ? `${n % 60} min` : ''].filter(Boolean).join(' ')
+}
 
 export default function RutasFrecuencias({ integrada = false, onTotalChange }) {
   const { ejecutar, sesion } = useApp()
@@ -17,6 +23,11 @@ export default function RutasFrecuencias({ integrada = false, onTotalChange }) {
   const [errorForm, setErrorForm] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [busqueda, setBusqueda] = useState('')
+  const [origenFiltro, setOrigenFiltro] = useState('')
+  const [destinoFiltro, setDestinoFiltro] = useState('')
+  const [estadoFiltro, setEstadoFiltro] = useState('todos')
+  const [eliminar, setEliminar] = useState(null)
+  const [errorEliminar, setErrorEliminar] = useState('')
   const cargar = useCallback(async () => {
     try {
       const [rutas, frecuencias, terminales, resoluciones] = await Promise.all([
@@ -70,36 +81,53 @@ export default function RutasFrecuencias({ integrada = false, onTotalChange }) {
       if (resultado.ok) await cargar()
     } finally { setGuardando(false) }
   }
+  async function confirmarEliminacion() {
+    if (guardando || !eliminar) return
+    setGuardando(true); setErrorEliminar('')
+    try {
+      const resultado = await ejecutar(() => rutasService.eliminarRegistro(eliminar.tipo, eliminar.id), 'Registro sin uso eliminado.')
+      if (resultado.ok) { setEliminar(null); await cargar() }
+      else setErrorEliminar(resultado.error?.message || 'No se pudo eliminar.')
+    } finally { setGuardando(false) }
+  }
+  const pedirEliminar = (tipo, registro) => { setEliminar({ tipo, id: registro.id, nombre: registro.nombre || registro.codigo }); setErrorEliminar('') }
+  const nuevaEnRuta = ruta => { abrir(); setForm({ ...vacio(), ruta_id: ruta.id, nombre: ruta.nombre, paradas: ruta.paradas.map(p => ({ ...p })) }) }
   const Titulo = integrada ? 'h2' : 'h1'
-  const visibles = datos.frecuencias.filter(f => `${f.codigo} ${f.ruta} ${f.resolucion}`.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()))
-  return <section className={integrada ? 'gestion-rutas' : 'contenedor gestion-rutas'}>
-    <div className="seccion-cab izq"><Titulo>Rutas y frecuencias</Titulo><p>Recorridos, paradas y horarios de tu cooperativa en un solo lugar.</p>
-      <div className="acciones"><button className="btn btn-oscuro" disabled={cargando || !!error} onClick={() => abrir()}>Nuevo recorrido y frecuencia</button>
-        <label>Buscar<input type="search" placeholder="Ruta, código o resolución" value={busqueda} onChange={e => setBusqueda(e.target.value)} /></label></div>
-    </div>
+  const ciudades = [...new Set(datos.rutas.flatMap(r => [r.origen || r.paradas[0]?.ciudad, r.destino || r.paradas.at(-1)?.ciudad]).filter(Boolean))].sort()
+  const rutasVisibles = datos.rutas.map(ruta => {
+    const frecuencias = datos.frecuencias.filter(f => f.ruta_id === ruta.id)
+    const coincideRuta = `${ruta.nombre} ${ruta.paradas.map(p => p.ciudad).join(' ')}`.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase())
+    return { ...ruta, todas: frecuencias, horarios: frecuencias.filter(f => (coincideRuta || `${f.codigo} ${f.resolucion}`.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase())) && (estadoFiltro === 'todos' || f.activa === (estadoFiltro === 'activas'))) }
+  }).filter(r => (!origenFiltro || (r.origen || r.paradas[0]?.ciudad) === origenFiltro) && (!destinoFiltro || (r.destino || r.paradas.at(-1)?.ciudad) === destinoFiltro) && (r.horarios.length || (!r.todas.length && estadoFiltro === 'todos' && r.nombre.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()))))
+  return <section className={(integrada ? '' : 'contenedor ') + 'gestion-rutas rf-gestion'}>
+    <div className="rf-cabecera"><div><Titulo>Rutas y frecuencias</Titulo><p>Organiza tus recorridos y horarios de salida.</p></div><button className="btn btn-oscuro" disabled={cargando || !!error} onClick={() => abrir()}>Nueva ruta y frecuencia</button></div>
+    <div className="rf-indicadores"><span><b>{datos.rutas.length}</b> rutas</span><span><b>{datos.frecuencias.filter(f => f.activa).length}</b> frecuencias activas</span><span><b>{datos.rutas.filter(r => !datos.frecuencias.some(f => f.ruta_id === r.id)).length}</b> rutas sin horarios</span></div>
+    <div className="rf-filtros"><label>Buscar<input type="search" placeholder="Ruta, código o resolución" value={busqueda} onChange={e => setBusqueda(e.target.value)} /></label><label>Origen<select value={origenFiltro} onChange={e => setOrigenFiltro(e.target.value)}><option value="">Todos los orígenes</option>{ciudades.map(c => <option key={c}>{c}</option>)}</select></label><label>Destino<select value={destinoFiltro} onChange={e => setDestinoFiltro(e.target.value)}><option value="">Todos los destinos</option>{ciudades.map(c => <option key={c}>{c}</option>)}</select></label><label>Frecuencias<select value={estadoFiltro} onChange={e => setEstadoFiltro(e.target.value)}><option value="todos">Todas</option><option value="activas">Activas</option><option value="inactivas">Inactivas</option></select></label>{(busqueda || origenFiltro || destinoFiltro || estadoFiltro !== 'todos') && <button className="btn btn-claro" onClick={() => { setBusqueda(''); setOrigenFiltro(''); setDestinoFiltro(''); setEstadoFiltro('todos') }}>Limpiar filtros</button>}</div>
     {error && <p role="alert">{error} <button className="btn btn-claro" onClick={cargar}>Reintentar</button></p>}
-    <div className="tabla-wrap"><table className="tabla"><thead><tr><th>Recorrido / código</th><th>Paradas</th><th>Salida</th><th>Llegada estimada</th><th>Días</th><th>Estado</th><th>Acciones</th></tr></thead>
-      <tbody>{cargando ? <tr><td colSpan={7}>Cargando recorridos…</td></tr> : visibles.length === 0 ? <tr><td colSpan={7}>{busqueda ? 'No hay coincidencias.' : 'Todavía no hay frecuencias. Crea el recorrido y su primer horario.'}</td></tr> : visibles.map(f => {
-        const ruta = datos.rutas.find(r => r.id === f.ruta_id)
-        return <tr key={f.id}><td><b>{f.ruta}</b><small>{f.codigo} · Resolución {f.resolucion}</small></td><td>{ruta?.paradas.map(p => p.ciudad).join(' → ')}<small>{ruta?.paradas.at(-1)?.minutos_desde_origen} min</small></td><td>{f.hora_salida}</td><td>{horaLlegada(f.hora_salida, ruta?.paradas)}</td><td>{f.dias.length === 7 ? 'Todos los días' : f.dias.map(d => DIAS[d - 1]).join(', ')}</td><td>{f.activa ? 'Activa' : 'Inactiva'}</td><td><button className="btn btn-claro" disabled={guardando} onClick={() => abrir(f)}>Editar</button> <button className="btn btn-claro" disabled={guardando} onClick={() => alternar(f)}>{f.activa ? 'Desactivar' : 'Activar'}</button></td></tr>
-      })}</tbody></table></div>
-    {!!datos.rutas.filter(r => !datos.frecuencias.some(f => f.ruta_id === r.id)).length && <p role="status">Tienes recorridos sin horarios. Puedes elegirlos en «Usar un recorrido existente» al crear una frecuencia.</p>}
-    <details className="panel" style={{ marginTop: 20 }}><summary>Recorridos registrados ({datos.rutas.length})</summary><div className="tabla-wrap"><table className="tabla"><thead><tr><th>Recorrido</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{datos.rutas.map(r => <tr key={r.id}><td>{r.nombre}<small>{r.paradas.map(p => p.ciudad).join(' → ')}</small></td><td>{r.activa ? 'Activo' : 'Inactivo'}</td><td><button className="btn btn-claro" disabled={guardando || !r.activa} onClick={() => { abrir(); setForm({ ...vacio(), ruta_id: r.id, nombre: r.nombre, paradas: r.paradas.map(p => ({ ...p })) }) }}>Añadir horario</button> <button className="btn btn-claro" disabled={guardando} onClick={() => alternarRuta(r)}>{r.activa ? 'Desactivar recorrido' : 'Activar recorrido'}</button></td></tr>)}</tbody></table></div></details>
+    {cargando && <p role="status">Cargando recorridos…</p>}
+    {!cargando && !error && !rutasVisibles.length && <div className="panel"><p role="status">{datos.rutas.length ? 'No hay coincidencias.' : 'Crea tu primera ruta y su horario de salida.'}</p></div>}
+    <div className="rf-lista">{rutasVisibles.map(ruta => <article className="rf-ruta" key={ruta.id}><header><div><h3>{ruta.origen || ruta.paradas[0]?.ciudad} <span aria-hidden="true">→</span> {ruta.destino || ruta.paradas.at(-1)?.ciudad}</h3><p>{ruta.nombre}</p><div className="rf-meta"><span>{duracionTexto(ruta.paradas.at(-1)?.minutos_desde_origen)}</span><span>{Math.max(0, ruta.paradas.length - 2)} paradas intermedias</span><span className={'rf-estado ' + (ruta.activa ? 'activa' : 'inactiva')}>Ruta {ruta.activa ? 'activa' : 'inactiva'}</span></div></div><div className="rf-acciones"><button className="btn btn-oscuro" disabled={guardando || !ruta.activa} onClick={() => nuevaEnRuta(ruta)}>Añadir horario</button><button className="btn btn-claro" disabled={guardando} onClick={() => alternarRuta(ruta)}>{ruta.activa ? 'Desactivar ruta' : 'Activar ruta'}</button>{!ruta.todas.length && <button className="btn btn-claro rf-peligro" onClick={() => pedirEliminar('ruta', ruta)} disabled={guardando}>Eliminar ruta</button>}</div></header>
+      {Number(ruta.paradas.at(-1)?.minutos_desde_origen) > 1440 && <p className="rf-aviso" role="status">Duración superior a 24 h. Revisa los minutos acumulados del recorrido.</p>}
+      <details className="rf-detalle"><summary>Ver recorrido y horarios ({ruta.horarios.length})</summary><ol className="rf-linea">{ruta.paradas.map((p, i) => <li key={i}><b>{p.ciudad}</b><span>{p.terminal}</span><small>{i ? duracionTexto(p.minutos_desde_origen) + ' desde el origen' : 'Inicio · 0 min'}</small></li>)}</ol>
+        {!ruta.horarios.length ? <p className="rf-sin-horarios">Esta ruta todavía no tiene horarios.</p> : <div className="rf-horarios">{ruta.horarios.map(f => <section key={f.id} className="rf-horario"><div><span className="rf-etiqueta">Salida → Llegada estimada</span><strong className="rf-horas">{f.hora_salida} <span>→</span> {horaLlegada(f.hora_salida, ruta.paradas)}</strong><small>{f.codigo}</small></div><div className="rf-dias" aria-label="Días de operación">{DIAS.map((dia, i) => <span key={dia} className={f.dias.includes(i + 1) ? 'opera' : ''} aria-label={dia + (f.dias.includes(i + 1) ? ': opera' : ': no opera')}>{dia}</span>)}</div><div><span className={'rf-estado ' + (f.activa ? 'activa' : 'inactiva')}>{f.activa ? 'Activa' : 'Inactiva'}</span><small>Resolución {f.resolucion}</small></div><div className="rf-acciones"><button className="btn btn-claro" disabled={guardando} onClick={() => abrir(f)}>Editar horario</button><button className="btn btn-claro" disabled={guardando} onClick={() => alternar(f)}>{f.activa ? 'Desactivar' : 'Activar'}</button><button className="btn btn-claro rf-peligro" disabled={guardando} onClick={() => pedirEliminar('frecuencia', f)}>Eliminar frecuencia</button></div></section>)}</div>}
+      </details></article>)}</div>
     {form && <Dialogo overlayProps={{ onMouseDown: e => { if (e.target === e.currentTarget) cerrar() } }} panelProps={{ 'aria-labelledby': 'servicio-titulo' }}>
-      <header className="modal-header"><div><h2 id="servicio-titulo">{form.id ? 'Editar recorrido y frecuencia' : 'Nuevo recorrido y frecuencia'}</h2><p>Se guardará todo junto en tu cooperativa.</p></div><button type="button" aria-label="Cerrar" disabled={guardando} onClick={cerrar}>×</button></header>
+      <header className="modal-header"><div><h2 id="servicio-titulo">{form.id ? 'Editar horario' : 'Nueva ruta y frecuencia'}</h2></div><button type="button" aria-label="Cerrar" disabled={guardando} onClick={cerrar}>×</button></header>
       <form onSubmit={guardar}>{errorForm && <p role="alert" className="auth-aviso">{errorForm}</p>}
         <fieldset className="rutas-formulario" disabled={guardando}>
           {!form.id && <label>Recorrido<select value={form.ruta_id} onChange={e => elegirRuta(e.target.value)}><option value="">Crear un recorrido nuevo</option><optgroup label="Usar un recorrido existente">{datos.rutas.filter(r => r.activa).map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}</optgroup></select></label>}
           <label>Nombre del recorrido<input required maxLength={150} value={form.nombre} onChange={e => setForm({ ...form, nombre: e.target.value })} placeholder="Ambato – Latacunga" /></label>
-          {protegida && <p role="status">Este recorrido ya tiene frecuencias: sus paradas se conservan para proteger el histórico. Para otro recorrido, crea uno nuevo.</p>}
-          <fieldset disabled={protegida}><legend>Origen, paradas y destino</legend><p>Los minutos son acumulados desde la salida; no son la duración de cada tramo.</p>
+          {protegida && <div className="rf-protegida"><b>Recorrido registrado</b><p>{form.paradas.map(p => p.ciudad || datos.terminales.find(t => t.id === p.terminal_id)?.ciudades.nombre).join(' → ')}</p><small>Las paradas se conservan porque la ruta ya tiene frecuencias. Para cambiar el recorrido, crea una ruta nueva.</small></div>}
+          {!protegida && <fieldset className="rf-recorrido-form"><legend>Recorrido y paradas</legend><p>Indica el tiempo acumulado desde la salida para cada parada.</p>
             {form.paradas.map((p, i) => <section className="ruta-parada" key={i}><strong>{i === 0 ? 'Origen' : i === form.paradas.length - 1 ? 'Destino' : `Parada ${i}`}</strong>
               <label>Ciudad y terminal<select required value={p.terminal_id} onChange={e => cambiarParada(i, 'terminal_id', e.target.value)}><option value="">Selecciona…</option>{datos.terminales.map(t => <option key={t.id} value={t.id} disabled={form.paradas.some((p, j) => j !== i && p.terminal_id === t.id)}>{t.ciudades.nombre} · {t.nombre}</option>)}</select></label>
-              <label>Minutos desde el origen<input type="number" required min={i ? Number(form.paradas[i - 1].minutos_desde_origen) + 1 : 0} step="1" disabled={i === 0} value={p.minutos_desde_origen} onChange={e => cambiarParada(i, 'minutos_desde_origen', e.target.value)} /></label>
+              {i === 0 ? <span className="rf-inicio">Inicio · 0 min</span> : <label>Minutos desde el origen<input type="number" required min={Number(form.paradas[i - 1].minutos_desde_origen) + 1} step="1" value={p.minutos_desde_origen} onChange={e => cambiarParada(i, 'minutos_desde_origen', e.target.value)} /></label>}
               {i > 0 && i < form.paradas.length - 1 && <button type="button" className="btn btn-claro" onClick={() => setForm(f => ({ ...f, paradas: f.paradas.filter((_, j) => j !== i) }))}>Quitar parada</button>}
             </section>)}
             <button type="button" className="btn btn-claro" onClick={() => setForm(f => ({ ...f, paradas: [...f.paradas.slice(0, -1), { terminal_id: '', minutos_desde_origen: '' }, f.paradas.at(-1)] }))}>Agregar parada intermedia</button>
-          </fieldset>
+          </fieldset>}
+          {Number(form.paradas.at(-1)?.minutos_desde_origen) > 1440 && <p className="rf-aviso" role="status">La duración supera 24 horas. Comprueba que ingresaste minutos acumulados y no una hora.</p>}
+          <h3>Horario y autorización</h3>
           <label>Código de frecuencia<input required maxLength={30} value={form.codigo} onChange={e => setForm({ ...form, codigo: e.target.value })} placeholder="AMB-LAT-2330" /></label>
           <label>Resolución<select required value={form.resolucion_id} onChange={e => setForm({ ...form, resolucion_id: e.target.value })}><option value="">Selecciona una resolución…</option>{datos.resoluciones.map(r => <option key={r.id} value={r.id}>{r.numero} ({r.autoridad})</option>)}</select></label>
           {!datos.resoluciones.length && <p role="status">Registra primero una resolución en el apartado Resoluciones de tu cooperativa.</p>}
@@ -110,5 +138,6 @@ export default function RutasFrecuencias({ integrada = false, onTotalChange }) {
         <footer className="modal-footer"><button type="button" className="btn btn-claro" disabled={guardando} onClick={cerrar}>Cancelar</button><button className="btn btn-oscuro" disabled={guardando || !form.dias.length || !datos.resoluciones.length || !datos.terminales.length}>{guardando ? 'Guardando…' : 'Guardar recorrido y frecuencia'}</button></footer>
       </form>
     </Dialogo>}
+    {eliminar && <Dialogo panelProps={{ 'aria-labelledby': 'rf-eliminar-titulo' }}><header className="modal-header"><h2 id="rf-eliminar-titulo">Eliminar {eliminar.tipo === 'ruta' ? 'ruta' : 'frecuencia'}</h2></header><p>¿Eliminar «{eliminar.nombre}» definitivamente?</p><p>Solo se permite si no tiene registros asociados. Si tiene historial, utiliza Desactivar.</p>{errorEliminar && <p role="alert" className="rf-aviso">{errorEliminar}</p>}<footer className="modal-footer"><button className="btn btn-claro" disabled={guardando} onClick={() => setEliminar(null)}>Cancelar</button><button className="btn btn-oscuro" disabled={guardando} onClick={confirmarEliminacion}>{guardando ? 'Eliminando…' : 'Confirmar eliminación'}</button></footer></Dialogo>}
   </section>
 }

@@ -52,7 +52,7 @@ function completar() {
   input('Salida').props.onChange({ target: { value: '23:30' } })
 }
 test('un formulario envía recorrido, paradas, resolución y horario en una sola solicitud', async () => {
-  await setup(); button('Nuevo recorrido y frecuencia').props.onClick(); completar()
+  await setup(); button('Nueva ruta y frecuencia').props.onClick(); completar()
   assert.equal(input('Llegada estimada').props.value, '01:30 (+1 día)')
   await nodes(render()).find(n => n.type === 'form').props.onSubmit({ preventDefault() {} })
   const cambios = requests.filter(r => r.init.method === 'POST' || r.init.method === 'PUT')
@@ -65,15 +65,16 @@ test('un formulario envía recorrido, paradas, resolución y horario en una sola
   assert.ok(!nodes(render()).some(n => n.type === 'form'))
 })
 test('un error mantiene el formulario y sus datos para corregir, sin crear rutas por separado', async () => {
-  await setup(); button('Nuevo recorrido y frecuencia').props.onClick(); completar(); falla = true
+  await setup(); button('Nueva ruta y frecuencia').props.onClick(); completar(); falla = true
   await nodes(render()).find(n => n.type === 'form').props.onSubmit({ preventDefault() {} })
   assert.equal(input('Código de frecuencia').props.value, 'AMB-LAT-2330')
   assert.ok(text(render()).includes('La resolución no está vigente'))
   assert.equal(requests.filter(r => r.init.method === 'POST').length, 1)
 })
 test('edita la frecuencia existente y bloquea sus paradas utilizadas', async () => {
-  await setup(true); button('Editar').props.onClick()
-  assert.ok(nodes(render()).some(n => n.type === 'fieldset' && n.props.disabled === true && text(n).includes('Origen, paradas y destino')))
+  await setup(true); button('Editar horario').props.onClick()
+  assert.ok(text(render()).includes('Recorrido registrado'))
+  assert.ok(!button('Agregar parada intermedia'))
   await nodes(render()).find(n => n.type === 'form').props.onSubmit({ preventDefault() {} })
   assert.equal(requests.find(r => r.init.method === 'PUT').url, '/api/rutas/servicios/frec-a')
 })
@@ -81,8 +82,20 @@ test('la búsqueda filtra por recorrido sin ocultar otros registros permanenteme
   await setup(true)
   const buscar = () => nodes(render()).find(n => n.type === 'input' && n.props.type === 'search')
   buscar().props.onChange({ target: { value: 'No existe' } }); assert.ok(text(render()).includes('No hay coincidencias.'))
-  buscar().props.onChange({ target: { value: 'Ambato' } }); assert.ok(button('Editar'))
+  buscar().props.onChange({ target: { value: 'Ambato' } }); assert.ok(button('Editar horario'))
 })
 test('llegada cruza medianoche y usa el último minuto acumulado, no la suma de tramos', () => {
   assert.equal(horaLlegada('23:30', [{ minutos_desde_origen: 0 }, { minutos_desde_origen: 60 }, { minutos_desde_origen: 120 }]), '01:30 (+1 día)')
+})
+test('eliminar exige confirmar y cancelar no envía ninguna solicitud', async () => {
+  await setup(true); button('Eliminar frecuencia').props.onClick()
+  assert.ok(button('Confirmar eliminación'))
+  button('Cancelar').props.onClick()
+  assert.equal(requests.filter(r => r.init.method === 'DELETE').length, 0)
+})
+test('un recorrido nuevo permite insertar paradas y presenta el origen como inicio fijo', async () => {
+  await setup(); button('Nueva ruta y frecuencia').props.onClick()
+  assert.ok(text(render()).includes('Inicio · 0 min'))
+  button('Agregar parada intermedia').props.onClick()
+  assert.equal(nodes(render()).filter(n => n.type === 'select' && nodes(n.props.children).some(o => o.type === 'option' && o.props.value === 'a')).length, 3)
 })

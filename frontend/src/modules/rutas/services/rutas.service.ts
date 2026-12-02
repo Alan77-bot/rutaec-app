@@ -111,6 +111,9 @@ async function solicitar<T>(
 }
 
 export const rutasService = {
+  async eliminarRegistro(tipo: 'ruta' | 'frecuencia', id: string): Promise<void> {
+    await solicitar(tipo === 'ruta' ? `/${id}` : `/servicios/${id}`, 'DELETE');
+  },
   async listarServicios(): Promise<import('../../horarios/services/horarios.service').Frecuencia[]> {
     const r = await solicitar<Lista<import('../../horarios/services/horarios.service').Frecuencia>>('/servicios');
     return r.datos;

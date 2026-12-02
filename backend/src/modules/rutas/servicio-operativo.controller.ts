@@ -2,7 +2,19 @@ import type { Request, Response } from 'express';
 import type { SesionAutenticada } from '../../middlewares/autenticacion.js';
 import { ErrorRutas } from './rutas.service.js';
 import { ErrorHorarios, listarFrecuencias } from '../horarios/horarios.service.js';
-import { guardarServicioOperativo } from './servicio-operativo.service.js';
+import { guardarServicioOperativo, eliminarRegistroSinUso } from './servicio-operativo.service.js';
+
+export async function eliminarServicio(req: Request, res: Response): Promise<void> {
+  try {
+    const sesion = res.locals.sesion as SesionAutenticada;
+    await eliminarRegistroSinUso(req.params.frecuenciaId ? 'frecuencia' : 'ruta', String(req.params.frecuenciaId ?? req.params.rutaId), { rol: sesion.rol, coopId: sesion.coopId ?? null });
+    res.status(200).json({ mensaje: 'Registro sin uso eliminado' });
+  } catch (error) {
+    if (error instanceof ErrorRutas) { res.status(error.estado).json({ error: error.message }); return; }
+    console.error('Error al eliminar registro:', error);
+    res.status(500).json({ error: 'No se pudo eliminar el registro' });
+  }
+}
 
 export async function obtenerServicios(_req: Request, res: Response): Promise<void> {
   const sesion = res.locals.sesion as SesionAutenticada;

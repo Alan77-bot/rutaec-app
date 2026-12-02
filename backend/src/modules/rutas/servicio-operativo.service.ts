@@ -5,6 +5,35 @@ import { verificarReferencias } from '../horarios/horarios.service.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export async function eliminarRegistroSinUso(tipo: 'ruta' | 'frecuencia', id: string, actor: ActorRutas) {
+  if (actor.rol !== 'cooperativa' || !actor.coopId) throw new ErrorRutas(403, 'Solo el gerente puede eliminar registros de su cooperativa');
+  if (!UUID.test(id)) throw new ErrorRutas(400, 'Identificador inválido');
+  try {
+    await prisma.$transaction(async tx => {
+      const registro = tipo === 'ruta'
+        ? await tx.rutas.findUnique({ where: { id } })
+        : await tx.frecuencias.findUnique({ where: { id } });
+      if (!registro) throw new ErrorRutas(404, 'El registro ya no existe');
+      if (registro.cooperativa_id !== actor.coopId) throw new ErrorRutas(403, 'El registro pertenece a otra cooperativa');
+      if (tipo === 'ruta') {
+        if (await tx.frecuencias.count({ where: { ruta_id: id } })) throw new ErrorRutas(409, 'La ruta tiene frecuencias. Desactívala para conservar sus registros.');
+        await tx.paradas_ruta.deleteMany({ where: { ruta_id: id } });
+        await tx.rutas.delete({ where: { id } });
+      } else {
+        if (await tx.viajes.count({ where: { frecuencia_id: id } })) throw new ErrorRutas(409, 'La frecuencia tiene viajes programados o históricos. Utiliza Desactivar.');
+        await tx.dias_frecuencia.deleteMany({ where: { frecuencia_id: id } });
+        await tx.frecuencias.delete({ where: { id } });
+      }
+    }, { isolationLevel: 'Serializable' });
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error) {
+      if (error.code === 'P2003') throw new ErrorRutas(409, 'Existen registros asociados. Utiliza Desactivar para conservar el histórico.');
+      if (error.code === 'P2034') throw new ErrorRutas(409, 'Otro usuario modificó el registro. Actualiza y vuelve a intentarlo.');
+    }
+    throw error;
+  }
+}
+
 /** Guarda el recorrido y una frecuencia juntos, conservando las rutas utilizadas. */
 export async function guardarServicioOperativo(cuerpo: unknown, actor: ActorRutas, frecuenciaId?: string) {
   if (actor.rol !== 'cooperativa' || !actor.coopId) {
