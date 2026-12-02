@@ -1,0 +1,60 @@
+name: QA CDCA-27
+on:
+  push:
+    branches: ['qa/CDCA-27-playwright']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://rutaec:ci_local_only@localhost:5432/rutaec_cdca27_pruebas?schema=rutaec
+      NODE_ENV: development
+      FRONTEND_URL: http://localhost:5173
+      TARJETA_MODO_DEMO: 'true'
+      SMTP_USER: ''
+      SMTP_PASS: ''
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: rutaec
+          POSTGRES_PASSWORD: ci_local_only
+          POSTGRES_DB: rutaec_cdca27_pruebas
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U rutaec" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --prefix backend && npm ci --prefix frontend
+      - run: cd backend && npx prisma generate
+      - name: Base aislada
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          for file in database/init/rutaec_schema.sql database/init/rutaec_catalogo.sql database/init/rutaec_configuracion.sql database/init/rutaec_ventanilla.sql database/init/rutaec_publicidad.sql database/init/rutaec_categorias_asiento.sql database/scripts/datos_prueba_viajes.sql; do
+            docker exec -i "$PG_CONTAINER" psql -U rutaec -d rutaec_cdca27_pruebas -v ON_ERROR_STOP=1 < "$file"
+          done
+      - name: Reutilizar pruebas API y SQL
+        run: cd backend && RUTAEC_TEST_CATEGORIAS=1 node --import tsx --test src/modules/buses/categorias.integration.test.ts
+      - name: Preparar sesiones sintéticas
+        run: node backend/qa-cdca27-seed.mjs
+      - name: Instalar Playwright aislado
+        run: |
+          cd qa/cdca27
+          npm install --no-audit --no-fund --save-exact @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Ejecutar navegador
+        run: cd qa/cdca27 && npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cdca27-qa-evidencias
+          path: |
+            qa/cdca27/playwright-report
+            qa/cdca27/test-results
+          retention-days: 14

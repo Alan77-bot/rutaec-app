@@ -1,0 +1,2 @@
+# QA CDCA-27
+Rama aislada, base efímera, sesiones sintéticas (no prueba de contraseña), navegador real sin mocks. Reutiliza 13 pruebas API/SQL. Los casos agrupados no equivalen a 25 resultados individuales. QA-04/05/06 comprueban restricciones HTML, no todos los intentos inválidos; QA-12 y cambio de identidad sin recarga requieren ampliación. QA-22–25 explícitamente pendientes en navegador. Capturas y JSON/HTML como artefacto, sin sesiones ni trazas. No integrar ni cerrar automáticamente.
