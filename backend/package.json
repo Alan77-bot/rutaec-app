@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "correo:probar": "tsx scripts/probar-correo.ts",
-    "test": "node --import tsx --test \"src/**/*.test.ts\""
+    "pretest": "npm run build",
+    "test": "node --import tsx --test --test-concurrency=1 \"src/**/*.test.ts\" \"tests/*.test.ts\" \"tests/*.test.mjs\""
   },
   "keywords": [],
   "type": "module",

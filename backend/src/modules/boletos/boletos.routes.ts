@@ -3,11 +3,13 @@ import type { RequestHandler } from "express";
 import cookieParser from "cookie-parser";
 import { ErrorAutenticacion, obtenerSesion } from "../usuarios/usuarios.service.js";
 import {
+  abordarBoleto,
   detalleBoleto,
   imagenQr,
   misBoletos,
   pdfBoleto,
   verificarBoleto,
+  viajesAbordaje,
 } from "./boletos.controller.js";
 
 const router = Router();
@@ -47,6 +49,8 @@ router.use(cookieParser(), exigirOrigen, exigirSesion);
 
 router.get("/mios", misBoletos);
 router.post("/verificar", verificarBoleto);
+router.post("/abordar", abordarBoleto);
+router.get("/abordaje/viajes", viajesAbordaje);
 router.get("/:id/qr", imagenQr);
 router.get("/:id/pdf", pdfBoleto);
 router.get("/:id", detalleBoleto);
