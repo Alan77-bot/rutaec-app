@@ -12,6 +12,10 @@ const usuario = {
   roles_globales: [{ rol: 'CLIENTE' }], miembros_cooperativa: [],
 };
 const prisma = {
+  $executeRaw: async (sql) => {
+    assert.match(sql.join(''), /SELECT rutaec\.encolar_evento\('CUENTA_CLAVE_CAMBIADA'/);
+    return 1;
+  },
   usuarios: {
     findFirst: async () => null,
     findUnique: async () => usuario,
