@@ -118,7 +118,7 @@ export const rutasService = {
     const r = await solicitar<Lista<import('../../horarios/services/horarios.service').Frecuencia>>('/servicios');
     return r.datos;
   },
-  async guardarServicio(entrada: { ruta_id?: string; ruta: Omit<RutaEntrada, 'cooperativa_id'>; frecuencia: { codigo: string; resolucion_id: string; hora_salida: string; dias: number[]; activa?: boolean } }, frecuenciaId?: string): Promise<{ ruta_id: string; frecuencia_id: string }> {
+  async guardarServicio(entrada: { ruta_id?: string; ruta: Omit<RutaEntrada, 'cooperativa_id'>; frecuencia: { codigo?: string; resolucion_id: string; hora_salida: string; dias: number[]; activa?: boolean } }, frecuenciaId?: string): Promise<{ ruta_id: string; frecuencia_id: string }> {
     const r = await solicitar<Resultado<{ ruta_id: string; frecuencia_id: string }>>(
       frecuenciaId ? `/servicios/${frecuenciaId}` : '/servicios', frecuenciaId ? 'PUT' : 'POST', entrada
     );

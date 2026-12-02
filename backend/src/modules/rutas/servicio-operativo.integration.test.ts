@@ -64,11 +64,32 @@ describe('CDCA-34: persistencia y rollback en PostgreSQL', { skip: process.env.R
     await assert.rejects(guardarServicioOperativo(cuerpo, actor()), { estado: 400 });
     assert.equal((await pool.query('SELECT 1 FROM rutaec.rutas WHERE nombre=$1 AND cooperativa_id=$2', [cuerpo.ruta.nombre, coops[0]])).rowCount, 0);
   });
-  it('un código duplicado revierte también el nuevo recorrido', async () => {
-    const primero = entrada(); await guardarServicioOperativo(primero, actor());
-    const segundo = entrada(); segundo.frecuencia.codigo = primero.frecuencia.codigo;
-    await assert.rejects(guardarServicioOperativo(segundo, actor()), { estado: 409 });
-    assert.equal((await pool.query('SELECT 1 FROM rutaec.rutas WHERE nombre=$1 AND cooperativa_id=$2', [segundo.ruta.nombre, coops[0]])).rowCount, 0);
+  it('CDCA-35: el cliente no impone el código y la edición lo conserva', async () => {
+    const cuerpo = entrada(); cuerpo.frecuencia.codigo = 'IMPUESTO';
+    const primero = await guardarServicioOperativo(cuerpo, actor());
+    const codigo = (await pool.query('SELECT codigo FROM rutaec.frecuencias WHERE id=$1', [primero.frecuencia_id])).rows[0].codigo;
+    assert.match(codigo, /^FRE-\d{6,}$/);
+    cuerpo.frecuencia.codigo = 'CAMBIADO';
+    await guardarServicioOperativo({ ...cuerpo, ruta_id: primero.ruta_id }, actor(), primero.frecuencia_id);
+    assert.equal((await pool.query('SELECT codigo FROM rutaec.frecuencias WHERE id=$1', [primero.frecuencia_id])).rows[0].codigo, codigo);
+    await assert.rejects(pool.query('UPDATE rutaec.frecuencias SET codigo=$1 WHERE id=$2', ['CAMBIADO', primero.frecuencia_id]), { code: '23514' });
+  });
+  it('CDCA-35: dos altas simultáneas generan códigos distintos en PostgreSQL', async () => {
+    const resultados = await Promise.all([guardarServicioOperativo(entrada(), actor()), guardarServicioOperativo(entrada(), { rol: 'cooperativa', coopId: coops[0]! })]);
+    const codigos = (await pool.query('SELECT codigo FROM rutaec.frecuencias WHERE id=ANY($1::uuid[])', [resultados.map(r => r.frecuencia_id)])).rows.map(r => r.codigo);
+    assert.equal(new Set(codigos).size, 2);
+    assert.ok(codigos.every(c => /^FRE-\d{6,}$/.test(c)));
+  });
+  it('CDCA-35: el contador consumido en una transacción revertida no se reutiliza', async () => {
+    const cliente = await pool.connect();
+    let consumido: bigint;
+    try {
+      await cliente.query('BEGIN');
+      consumido = BigInt((await cliente.query("SELECT nextval('rutaec.frecuencia_codigo_seq') AS numero")).rows[0].numero);
+      await cliente.query('ROLLBACK');
+    } finally { cliente.release(); }
+    const siguiente = BigInt((await pool.query("SELECT nextval('rutaec.frecuencia_codigo_seq') AS numero")).rows[0].numero);
+    assert.ok(siguiente > consumido!);
   });
   it('elimina frecuencia sin viajes y después su ruta; impide borrar una ruta con frecuencias y registros ajenos', async () => {
     const resultado = await guardarServicioOperativo(entrada(), actor());
