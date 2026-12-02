@@ -1,5 +1,6 @@
 export interface TarifaViaje {
-  categoria: "NORMAL" | "VIP";
+  categoria: string;
+  categoria_nombre?: string;
   importe: number;
   moneda: string;
 }
@@ -50,7 +51,11 @@ export interface AsientoApi {
   piso: number;
   fila: number;
   columna: number;
-  categoria: "NORMAL" | "VIP";
+  categoria: string;
+  categoria_nombre?: string;
+  categoria_color?: string;
+  categoria_condiciones?: string | null;
+  categoria_version?: number | null;
   accesible: boolean;
   preferencial: boolean;
   estado: EstadoAsiento;
@@ -81,6 +86,27 @@ export interface DisponibilidadApi {
   recorrido?: ParadaViajeApi[];
   resumen?: ResumenAsientosApi;
   asientos: AsientoApi[];
+  plano?: PlanoViajeApi | null;
+}
+
+export interface PlanoViajeApi {
+  configuraciones: {
+    piso: number;
+    filas: number;
+    columnas: number;
+    pasillo: number;
+    asientoAyudante?: boolean;
+    espacios: { fila: number; columna: number; tipo: string }[];
+  }[];
+  categorias: {
+    codigo: string;
+    nombre: string;
+    color: string;
+    condiciones: string | null;
+    version: number | null;
+  }[];
+  origen: "PLANO_BUS" | "ASIENTOS_HISTORICOS";
+  version_plano_bus: number | null;
 }
 
 export interface ParametrosDisponibilidad {
@@ -129,7 +155,7 @@ async function solicitar<T>(ruta: string, signal?: AbortSignal): Promise<T> {
 
     throw new ErrorReservas(
       "No se pudo conectar con la API. Comprueba que el backend esté encendido.",
-      0
+      0,
     );
   }
 
@@ -139,7 +165,7 @@ async function solicitar<T>(ruta: string, signal?: AbortSignal): Promise<T> {
     throw new ErrorReservas(
       datos?.error ?? "No se pudo completar la solicitud.",
       respuesta.status,
-      datos?.code ?? null
+      datos?.code ?? null,
     );
   }
 
@@ -149,22 +175,26 @@ async function solicitar<T>(ruta: string, signal?: AbortSignal): Promise<T> {
 export const reservasService = {
   async buscarViajes(
     { origen, destino, fecha, cooperativa }: ParametrosBusqueda,
-    signal?: AbortSignal
+    signal?: AbortSignal,
   ): Promise<ViajeApi[]> {
     const consulta = new URLSearchParams({ origen, destino, fecha });
     if (cooperativa) consulta.set("cooperativa", cooperativa);
     const respuesta = await solicitar<{ data: ViajeApi[] }>(
       `/viajes?${consulta.toString()}`,
-      signal
+      signal,
     );
 
     return respuesta.data;
   },
 
-  async listarCiudades(signal?: AbortSignal, cooperativa?: string): Promise<CiudadDisponible[]> {
+  async listarCiudades(
+    signal?: AbortSignal,
+    cooperativa?: string,
+  ): Promise<CiudadDisponible[]> {
     const respuesta = await solicitar<{ data: CiudadDisponible[] }>(
-      '/ciudades' + (cooperativa ? '?' + new URLSearchParams({ cooperativa }) : ''),
-      signal
+      "/ciudades" +
+        (cooperativa ? "?" + new URLSearchParams({ cooperativa }) : ""),
+      signal,
     );
 
     return respuesta.data;
@@ -172,12 +202,12 @@ export const reservasService = {
 
   async obtenerDisponibilidad(
     { viajeId, origen, destino }: ParametrosDisponibilidad,
-    signal?: AbortSignal
+    signal?: AbortSignal,
   ): Promise<DisponibilidadApi> {
     const consulta = new URLSearchParams({ viajeId, origen, destino });
     const respuesta = await solicitar<{ data: DisponibilidadApi }>(
       `/disponibilidad?${consulta.toString()}`,
-      signal
+      signal,
     );
 
     return respuesta.data;

@@ -1,3 +1,4 @@
+import planosRoutes from "../modules/buses/planos.routes.js";
 import { Router } from "express";
 
 import usuariosRoutes from "../modules/usuarios/usuarios.routes.js";
@@ -27,6 +28,7 @@ router.use("/usuarios", usuariosRoutes);
 router.use("/cooperativas", cooperativasRoutes);
 router.use("/ventas", ventanillaRoutes);
 router.use("/buses", busesRoutes);
+router.use("/flota", planosRoutes);
 router.use("/pagos", cuentasPagoRoutes);
 router.use("/pagos", tarjetaDemoRoutes);
 router.use("/rutas", rutasRoutes);

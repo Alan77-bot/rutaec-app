@@ -1,4 +1,4 @@
-﻿
+
 import { prisma } from "../../lib/prisma.js";
 
 export type EstadoBus =
@@ -319,6 +319,12 @@ export async function actualizarBus(
   // se realiza de forma atómica.
   const bus = await prisma.$transaction(
     async (tx) => {
+      const [bloqueado] = await tx.$queryRaw<{pisos:number;capacidad:number}[]>`SELECT pisos,capacidad FROM rutaec.buses WHERE id=${busId}::uuid AND cooperativa_id=${cooperativaId}::uuid FOR UPDATE`;
+      if (!bloqueado) return {error:'Bus no encontrado.',estado:404};
+      if ((datos.pisos !== undefined && datos.pisos !== bloqueado.pisos) || (datos.capacidad !== undefined && datos.capacidad !== bloqueado.capacidad)) {
+        const asientos = await tx.asientos_bus.count({where:{bus_id:busId}});
+        if (asientos) return {error:'La capacidad y los pisos tienen una distribución guardada. No pueden cambiarse desde los datos generales del bus.',estado:409};
+      }
       const actualizado = await tx.buses.update({
         where: {
           id: busId,
@@ -390,6 +396,7 @@ export async function actualizarBus(
     }
   );
 
+  if ("error" in bus) return bus;
   return {
     bus,
   };

@@ -84,6 +84,10 @@ model asientos_viaje {
   piso           Int              @db.SmallInt
   fila           Int              @db.SmallInt
   columna        Int              @db.SmallInt
+  categoria_nombre String?
+  categoria_color String?
+  categoria_condiciones String?
+  categoria_version Int?
   categoria      String
   accesible      Boolean          @default(false)
   preferencial   Boolean          @default(false)
@@ -591,6 +595,27 @@ model pagos {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model planos_bus {
+  bus_id String @id @db.Uuid
+  cooperativa_id String @db.Uuid
+  configuraciones Json
+  version Int @default(1)
+  actualizado_por String @db.Uuid
+  actualizado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@schema("rutaec")
+}
+
+model planos_viaje {
+  viaje_id String @id @db.Uuid
+  cooperativa_id String @db.Uuid
+  configuraciones Json
+  categorias Json
+  version_plano_bus Int?
+  origen String
+  creado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@schema("rutaec")
+}
+
 model paradas_ruta {
   ruta_id              String     @db.Uuid
   orden                Int
