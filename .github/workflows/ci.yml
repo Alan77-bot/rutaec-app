@@ -83,6 +83,11 @@ jobs:
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_ci -v ON_ERROR_STOP=1 < database/init/rutaec_programaciones.sql
+      - name: CDCA-42 | Historial de selección de publicidad
+        working-directory: .
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec -i "$POSTGRES_CONTAINER" psql -U rutaec -d rutaec_ci -v ON_ERROR_STOP=1 < database/init/rutaec_publicidad_selecciones.sql
       - name: Suite completa con PostgreSQL
         run: npm test
         env:
