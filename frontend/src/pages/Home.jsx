@@ -2,6 +2,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import Icon from '../components/Icon'
+import Destacadas from '../modules/publicidad/Destacadas'
 import Reveal, { Contador } from '../components/Reveal'
 import CoopLogo from '../components/CoopLogo'
 import { usePersonalizacion } from '../context/PersonalizacionContext'
@@ -177,6 +178,8 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
+
+      <Destacadas fecha={fecha} pasajeros={n} cooperativas={cooperativas} />
 
       <section className="seccion crema">
         <div className="contenedor">
