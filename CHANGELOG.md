@@ -1,5 +1,16 @@
 # Historial de versiones
 
+## 0.4.0
+
+- El gerente administra rutas, paradas y frecuencias juntas, con códigos automáticos, autorizaciones por grupo de buses y tarifas por tramo y categoría.
+- La hoja de ruta muestra turnos por unidad y fecha. Permite simular rotaciones, sustituir buses, recuperar borradores, publicar viajes y descargar la programación en PDF.
+- La flota admite planos por piso, categorías de asiento, numeración de unidades y asignaciones de personal. Los viajes conservan su plano histórico.
+- El chofer consulta sus viajes asignados y puede verificar boletos por QR o código manual y registrar el abordaje. La aplicación rechaza un segundo registro del mismo boleto.
+- La portada muestra frecuencias destacadas, con selección e historial de cupos de patrocinio. La compra admite varios pasajeros y el cliente puede valorar viajes elegibles.
+- Se documentó y verificó una simulación de recuperación del backend en un entorno aislado de QA.
+
+Para actualizar una base existente, sigue el [orden de migraciones y respaldo](docs/03_guia_desarrollador.md#actualización-desde-v032).
+
 ## 0.3.0 — En preparación
 
 ### Funcionalidades
