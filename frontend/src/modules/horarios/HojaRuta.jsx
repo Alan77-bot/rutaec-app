@@ -30,7 +30,7 @@ export default function HojaRuta() {
   }, [desde,hasta])
   const frecuencia = frecuencias.find(f => f.id === form.frecuencia_id), ruta = rutas.find(r => r.id === frecuencia?.ruta_id)
   const tramos = ruta ? ruta.paradas.flatMap(o => ruta.paradas.filter(d => d.orden > o.orden && o.permite_subida && d.permite_bajada).map(d => ({ o:o.orden,d:d.orden,nombre:o.ciudad+' → '+d.ciudad }))) : []
-  const busesDisponibles = datos?.buses.filter(b => b.estado === 'ACTIVO' && b.asientos_activos === b.capacidad) || []
+  const busesDisponibles = datos?.buses.filter(b => b.estado === 'ACTIVO' && b.asientos_activos === b.capacidad && b.grupo_activo && b.frecuencia_ids?.includes(form.frecuencia_id)) || []
   const vip = busesDisponibles.some(b => form.bus_ids.includes(b.id) && b.asientos_vip > 0)
   const cerrar = () => { if (!ocupado) setModal(false) }
   async function generar(e) {
@@ -64,10 +64,10 @@ export default function HojaRuta() {
       <header className="modal-header"><div><h2 id="rotacion-titulo">Generación con rotación</h2><p>Distribuye los días de una frecuencia entre los buses seleccionados y respeta sus bloqueos.</p></div><button aria-label="Cerrar" disabled={ocupado} onClick={cerrar}>×</button></header>
       {error&&<p role="alert">{error}</p>}
       <form onSubmit={generar}><fieldset disabled={ocupado} className="rutas-formulario">
-        <label>Frecuencia<select required value={form.frecuencia_id} onChange={e=>setForm({...form,frecuencia_id:e.target.value,tarifas:{}})}><option value="">Selecciona…</option>{frecuencias.map(f=><option value={f.id} key={f.id}>{f.codigo} · {f.ruta} · {f.hora_salida}</option>)}</select></label>
+        <label>Frecuencia<select required value={form.frecuencia_id} onChange={e=>setForm({...form,frecuencia_id:e.target.value,bus_ids:[],tarifas:{}})}><option value="">Selecciona…</option>{frecuencias.map(f=><option value={f.id} key={f.id}>{f.codigo} · {f.ruta} · {f.hora_salida}</option>)}</select></label>
         {!frecuencias.length&&<p>Registra una resolución y una frecuencia activa antes de generar.</p>}
         <strong>Buses elegibles (en orden de rotación)</strong>{busesDisponibles.map(b=><label key={b.id}><span><input type="checkbox" checked={form.bus_ids.includes(b.id)} onChange={e=>setForm({...form,bus_ids:e.target.checked?[...form.bus_ids,b.id]:form.bus_ids.filter(id=>id!==b.id)})}/> {b.numero_unidad} · {b.placa} · {b.asientos_vip} VIP</span></label>)}
-        {!busesDisponibles.length&&<p>No hay buses activos con distribución completa.</p>}
+        {!busesDisponibles.length&&<p>{form.frecuencia_id ? 'No hay buses elegibles para esta frecuencia. Autorízala en Grupos de buses y comprueba el estado y la distribución de asientos.' : 'Selecciona una frecuencia para consultar los buses autorizados.'}</p>}
         <label>Desde<input type="date" required min={fecha()} value={form.desde} onChange={e=>setForm({...form,desde:e.target.value})}/></label><label>Hasta<input type="date" required min={form.desde} value={form.hasta} onChange={e=>setForm({...form,hasta:e.target.value})}/></label>
         <label>Minutos de cierre antes de salir<input type="number" required min="0" max="1440" value={form.minutos_cierre} onChange={e=>setForm({...form,minutos_cierre:e.target.value})}/></label>
         <label>Fuente de tarifas<input required minLength={3} maxLength={200} value={form.fuente_normativa} onChange={e=>setForm({...form,fuente_normativa:e.target.value})}/></label>

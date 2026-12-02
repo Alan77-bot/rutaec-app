@@ -112,6 +112,7 @@ export default function Viajes({ integrada = false }) {
     (f) => f.cooperativa_id === form.cooperativa_id && f.activa
   )
   const frecuencia = frecuencias.find((f) => f.id === form.frecuencia_id)
+  const busesAutorizados = buses.filter(b => b.grupo_activo && b.frecuencia_ids?.includes(form.frecuencia_id))
   const ruta = rutas.find((r) => r.id === frecuencia?.ruta_id)
   const tramos = useMemo(() => tramosDe(ruta), [ruta])
   const bus = buses.find((b) => b.id === form.bus_id)
@@ -282,7 +283,7 @@ export default function Viajes({ integrada = false }) {
             Frecuencia
             <select
               value={form.frecuencia_id}
-              onChange={(e) => setForm({ ...form, frecuencia_id: e.target.value, tarifas: {} })}
+              onChange={(e) => setForm({ ...form, frecuencia_id: e.target.value, bus_id: '', tarifas: {} })}
               required
             >
               <option value="">Selecciona una frecuencia...</option>
@@ -296,12 +297,13 @@ export default function Viajes({ integrada = false }) {
             Bus
             <select value={form.bus_id} onChange={(e) => setForm({ ...form, bus_id: e.target.value })} required>
               <option value="">Selecciona un bus...</option>
-              {buses.map((b) => (
+              {busesAutorizados.map((b) => (
                 <option key={b.id} value={b.id} disabled={b.estado !== 'ACTIVO' || b.asientos_activos !== b.capacidad}>
                   N.º {b.numero_unidad} · {b.placa} · {b.capacidad} asientos{b.asientos_vip > 0 ? ` (${b.asientos_vip} VIP)` : ''}
                 </option>
               ))}
             </select>
+            {form.frecuencia_id && !busesAutorizados.length && <small>No hay buses de grupos autorizados. Configura esta frecuencia en Grupos de buses.</small>}
           </label>
 
           <div style={fila}>

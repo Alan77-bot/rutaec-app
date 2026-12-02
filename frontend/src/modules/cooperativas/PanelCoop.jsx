@@ -10,6 +10,7 @@ import TabAsientos from './TabAsientos'
 import TabPersonalizacion from './TabPersonalizacion'
 import Rutas from '../rutas/Rutas'
 import GestionCatalogo from '../../components/GestionCatalogo'
+import GruposBuses from './GruposBuses'
 import HojaRuta from '../horarios/HojaRuta'
 import { usePersonalizacion } from '../../context/PersonalizacionContext'
 
@@ -140,7 +141,7 @@ export default function PanelCoop() {
 
       <div className="resumen-panel" aria-label="Resumen de flota"><span><strong>{totalBuses ?? '—'}</strong> buses registrados</span><span><strong>{totalFrecuencias ?? '—'}</strong> frecuencias {totalFrecuencias === null ? 'por consultar' : 'consultadas'}</span><span>Gestión exclusiva de tu cooperativa</span></div>
 
-      {tab === 'grupos' && <GestionCatalogo recurso="grupos" />}
+      {tab === 'grupos' && <GruposBuses />}
       {tab === 'hoja' && <HojaRuta />}
 
 
