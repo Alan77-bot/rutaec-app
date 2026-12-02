@@ -1,0 +1,22 @@
+.hoja-filtros { align-items: end; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+.hoja-filtros label { display: grid; gap: 6px; }
+.hoja-ayuda, .hoja-leyenda { font-size: .875rem; color: #526478; }
+.hoja-resumen { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 24px 0 12px; }
+.hoja-matriz { overflow: auto; max-height: 72vh; border: 1px solid #dbe3ec; border-radius: 14px; background: white; }
+.hoja-matriz:focus-visible { outline: 3px solid var(--coop-primario, #16324f); outline-offset: 3px; }
+.hoja-matriz table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.hoja-matriz caption { text-align: left; padding: 12px 16px; font-weight: 600; }
+.hoja-matriz th, .hoja-matriz td { padding: 14px; min-width: 165px; border-right: 1px solid #e6ebf1; border-bottom: 1px solid #e6ebf1; vertical-align: top; }
+.hoja-matriz thead th { position: sticky; top: 0; z-index: 2; background: color-mix(in srgb, var(--coop-primario, #16324f) 12%, white); color: #16324f; }
+.hoja-matriz tbody th { position: sticky; left: 0; z-index: 1; min-width: 230px; max-width: 280px; background: #f4f7fa; text-align: left; }
+.hoja-matriz thead th:first-child { left: 0; z-index: 3; }
+.hoja-matriz small, .hoja-matriz th span { display: block; margin-top: 4px; }
+.hoja-matriz small { font-size: .78rem; font-weight: 400; }
+.hoja-bus { padding: 10px; margin-bottom: 8px; border-radius: 9px; border-left: 3px solid var(--coop-primario, #16324f); background: #f3f7fb; overflow-wrap: anywhere; }
+.hoja-bus:last-child { margin-bottom: 0; }
+.hoja-bus > strong { font-size: 1.1rem; }
+.hoja-no-operativa .hoja-bus { background: #fff8e9; border-color: #b7791f; }
+.hoja-vacia { color: #65768a; font-size: .85rem; }
+.hoja-leyenda { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; }
+.hoja-leyenda p { margin: 4px 0; max-width: 360px; }
+@media(max-width: 640px) { .hoja-matriz tbody th { min-width: 175px; max-width: 190px; } .hoja-filtros label { width: 100%; } }
