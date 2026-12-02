@@ -5,7 +5,7 @@ import Icon from './Icon'
 import VisorCorreo from './VisorCorreo'
 import { ROLES } from '../data/usuarios'
 import { usePersonalizacion } from '../context/PersonalizacionContext'
-import { esPersonal, inicioPorRol } from '../data/acceso'
+import { inicioPorRol } from '../data/acceso'
 
 export default function Navbar({ panel = false, onAbrirMenu }) {
   const { sesion, cerrarSesion, config, correos, marcarLeidos } = useApp()

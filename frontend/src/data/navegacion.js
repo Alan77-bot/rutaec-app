@@ -6,8 +6,8 @@ export function navegacionPorRol(rol) {
   const panel = (titulo, ruta, apartados) => ({ titulo, opciones: apartados.map(o => ({ ...o, to: `${ruta}?seccion=${o.id}` })) })
   switch (rol) {
     case 'admin': return [panel('Administración', '/admin', apartadosAdmin), cuenta]
-    case 'cooperativa': return [panel('Mi cooperativa', '/cooperativa', apartadosGerente), { titulo: 'Operaciones', opciones: [enlace('Revisiones', '/revisiones', 'shield'), enlace('Cancelar viajes', '/cancelacion-viajes', 'calendar'), enlace('Reportes', '/reporte-operativo', 'receipt')] }, cuenta]
-    case 'oficinista': return [{ titulo: 'Atención y ventas', opciones: [enlace('Ventanilla', '/oficinista', 'wallet'), enlace('Revisiones', '/revisiones', 'shield'), enlace('Reservas', '/mis-reservas', 'ticket'), enlace('Reportes', '/reporte-operativo', 'receipt'), enlace('Incidencias', '/incidencias', 'mail')] }, cuenta]
+    case 'cooperativa': return [panel('Mi cooperativa', '/cooperativa', apartadosGerente), { titulo: 'Operaciones', opciones: [enlace('Revisiones', '/revisiones', 'shield'), enlace('Cancelar viajes', '/cancelacion-viajes', 'calendar'), enlace('Abordaje', '/abordaje', 'qr'), enlace('Reportes', '/reporte-operativo', 'receipt')] }, cuenta]
+    case 'oficinista': return [{ titulo: 'Atención y ventas', opciones: [enlace('Ventanilla', '/oficinista', 'wallet'), enlace('Revisiones', '/revisiones', 'shield'), enlace('Reservas', '/mis-reservas', 'ticket'), enlace('Abordaje', '/abordaje', 'qr'), enlace('Reportes', '/reporte-operativo', 'receipt'), enlace('Incidencias', '/incidencias', 'mail')] }, cuenta]
     case 'chofer': return [{ titulo: 'Personal del bus', opciones: [enlace('Mi panel', '/chofer', 'bus')] }, cuenta]
     case 'usuario': return [{ titulo: 'Mis viajes', opciones: [enlace('Buscar viajes', '/', 'search'), enlace('Mis reservas', '/mis-reservas', 'ticket'), enlace('Mis boletos', '/mis-viajes', 'qr'), enlace('Mis solicitudes', '/incidencias', 'mail')] }, cuenta]
     default: return []

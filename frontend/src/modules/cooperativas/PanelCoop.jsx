@@ -1,3 +1,4 @@
+import TabCategorias from "./TabCategorias"
 import { useSearchParams } from 'react-router-dom'
 import { apartadosGerente } from '../../data/apartados'
 import { useEffect, useState } from 'react'
@@ -153,6 +154,8 @@ export default function PanelCoop() {
       {tab === 'buses' && <TabFlota onTotalBusesChange={setTotalBuses} />}
 
       {tab === 'asientos' && <TabAsientos cooperativaId={coop.id} />}
+
+      {tab === 'categorias' && <TabCategorias />}
 
       {tab === 'oficinistas' && <TabOficinistas />}
       {tab === 'choferes' && <TabChoferes />}
