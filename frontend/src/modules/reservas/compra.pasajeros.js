@@ -24,8 +24,18 @@ export function armarPasajeros(elegidos, previos, crearNuevo) {
   return elegidos.map((asientoId, i) => {
     const nuevo = crearNuevo(asientoId, i)
     const previo = porAsiento.get(asientoId)
-    // Los datos del asiento (número, categoría, precio) se toman frescos del servidor.
-    return previo ? { ...previo, asiento: nuevo.asiento, categoria: nuevo.categoria, precio: nuevo.precio } : nuevo
+    // Los datos del asiento (número, categoría con su nombre y condiciones, precio) se toman
+    // frescos del servidor; de lo anterior solo se conserva lo que escribió la persona.
+    return previo
+      ? {
+          ...previo,
+          asiento: nuevo.asiento,
+          categoria: nuevo.categoria,
+          categoria_nombre: nuevo.categoria_nombre,
+          categoria_condiciones: nuevo.categoria_condiciones,
+          precio: nuevo.precio,
+        }
+      : nuevo
   })
 }
 

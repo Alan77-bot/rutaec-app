@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { useApp } from '../../context/AppContext'
-import CoopLogo from '../../components/CoopLogo'
-import MapaAsientos from './MapaAsientos'
-import { useDisponibilidad } from './useDisponibilidad'
-import { MAXIMO_PASAJEROS, ajustarSeleccion, armarPasajeros, leerCantidad } from './compra.pasajeros'
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useApp } from "../../context/AppContext";
+import CoopLogo from "../../components/CoopLogo";
+import MapaAsientos from "./MapaAsientos";
+import { useDisponibilidad } from "./useDisponibilidad";
+import {
+  MAXIMO_PASAJEROS,
+  ajustarSeleccion,
+  armarPasajeros,
+  leerCantidad,
+} from "./compra.pasajeros";
 import {
   ESTILO_ACCESIBLE,
   ESTILO_PREFERENCIAL,
@@ -38,12 +43,18 @@ export default function Compra() {
   const { sesion, avisar } = useApp();
   const { cooperativaId, seleccionarCooperativa } = usePersonalizacion();
 
-  const origen = q.get('origen') || ''
-  const destino = q.get('destino') || ''
-  const fecha = q.get('fecha') || ''
-  const n = leerCantidad(q.get('n'))
-  const ventanilla = sesion?.rol === 'oficinista'
-  const volver = urlResultados({ origen, destino, fecha, pasajeros: n, cooperativa: cooperativaId || undefined })
+  const origen = q.get("origen") || "";
+  const destino = q.get("destino") || "";
+  const fecha = q.get("fecha") || "";
+  const n = leerCantidad(q.get("n"));
+  const ventanilla = sesion?.rol === "oficinista";
+  const volver = urlResultados({
+    origen,
+    destino,
+    fecha,
+    pasajeros: n,
+    cooperativa: cooperativaId || undefined,
+  });
 
   const [presencial] = useState(() => {
     try {
@@ -88,10 +99,10 @@ export default function Compra() {
   const { disponibilidad, cargando, error, recargar, refrescar } =
     useDisponibilidad({ viajeId, origen, destino }, { alActualizar });
 
-  const [pasajeros, setPasajeros] = useState([])
+  const [pasajeros, setPasajeros] = useState([]);
   // Lo escrito en la confirmación se conserva si la persona vuelve un paso atrás (CC-12).
-  const [datosReserva, setDatosReserva] = useState(null)
-  const cooperativaViaje = disponibilidad?.viaje?.coop?.id
+  const [datosReserva, setDatosReserva] = useState(null);
+  const cooperativaViaje = disponibilidad?.viaje?.coop?.id;
   useEffect(() => {
     if (
       sesion?.rol === "usuario" &&
@@ -234,7 +245,7 @@ export default function Compra() {
       // Se conservan los datos ya escritos para los asientos que siguen elegidos.
       setPasajeros((previos) =>
         armarPasajeros(elegidos, previos, (id, i) => {
-          const a = frescos.get(id)
+          const a = frescos.get(id);
           return {
             nombre:
               i === 0 && presencial
@@ -351,7 +362,9 @@ export default function Compra() {
         <section className="panel">
           {paso === 0 && (
             <>
-              <h3>Elige {n} asiento{n > 1 ? 's' : ''}</h3>
+              <h3>
+                Elige {n} asiento{n > 1 ? "s" : ""}
+              </h3>
               <div className="cantidad-pasajeros" role="group" aria-label="Cantidad de pasajeros" style={{ display: 'flex', gap: 10, alignItems: 'center', margin: '0 0 14px' }}>
                 <span>Pasajeros</span>
                 <button type="button" className="btn btn-claro" onClick={() => cambiarCantidad(n - 1)} disabled={n <= 1} aria-label="Quitar un pasajero">−</button>
@@ -565,7 +578,21 @@ export default function Compra() {
             </>
           )}
 
-          {paso === 2 && <CrearReserva pasajeros={pasajeros} viajeId={viajeId} origen={origen} destino={destino} cooperativaId={coop.id} cantidad={n} datosPrevios={datosReserva} onVolver={(datos) => { setDatosReserva(datos); setPaso(1) }} />}
+          {paso === 2 && (
+            <CrearReserva
+              pasajeros={pasajeros}
+              viajeId={viajeId}
+              origen={origen}
+              destino={destino}
+              cooperativaId={coop.id}
+              cantidad={n}
+              datosPrevios={datosReserva}
+              onVolver={(datos) => {
+                setDatosReserva(datos);
+                setPaso(1);
+              }}
+            />
+          )}
         </section>
 
         <aside className="resumen">
