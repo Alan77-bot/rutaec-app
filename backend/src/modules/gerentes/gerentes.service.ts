@@ -1,6 +1,7 @@
 ﻿import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
 import { ErrorAutenticacion } from "../usuarios/usuarios.service.js";
+import { esCorreoValido } from "../usuarios/correo.validacion.js";
 export async function obtenerGerentes() {
   return prisma.miembros_cooperativa.findMany({
     where: {
@@ -83,7 +84,7 @@ function validarDatosGerente(entrada: unknown) {
   const cooperativa_id = leerTexto(datos, "cooperativa_id", 36);
   const clave = datos.clave;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+  if (!esCorreoValido(correo)) {
     throw new ErrorAutenticacion(400, "El correo no es válido.");
   }
 

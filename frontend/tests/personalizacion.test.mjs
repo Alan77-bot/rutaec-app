@@ -31,7 +31,7 @@ globalThis.pruebaIdentidad = { cooperativa: null, cooperativaId: null }
 const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, plugins: [
   { name: 'identidad-test', enforce: 'pre',
     transform(code, id) {
-      if (id.endsWith('/Footer.jsx') || id.endsWith('/Home.jsx')) return code
+      if (id.endsWith('/Footer.jsx') || id.endsWith('/Home.jsx') || id.endsWith('/FiltroCooperativa.jsx')) return code
         .replace(/from ['"]\.\.\/context\/AppContext['"]/, "from 'virtual:identidad-app'")
         .replace(/from ['"]\.\.\/context\/PersonalizacionContext['"]/, "from 'virtual:identidad-coop'")
     },

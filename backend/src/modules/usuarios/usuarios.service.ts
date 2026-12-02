@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../../lib/prisma.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 export const DURACION_SESION_MS = 8 * 60 * 60 * 1000;
 
@@ -62,7 +63,7 @@ function datosSesion(usuario: UsuarioLogin) {
     );
   }
 
-  let rol: "admin" | "cooperativa" | "oficinista" | "usuario";
+  let rol: "admin" | "cooperativa" | "oficinista" | "chofer" | "usuario";
   let coopId: string | null = null;
 
   if (roles.includes("ADMINISTRADOR")) {
@@ -79,6 +80,8 @@ function datosSesion(usuario: UsuarioLogin) {
       rol = "cooperativa";
     } else if (miembro.rol === "OFICINISTA") {
       rol = "oficinista";
+    } else if (miembro.rol === "CHOFER") {
+      rol = "chofer";
     } else {
       throw new ErrorAutenticacion(403, "La cuenta no tiene un rol habilitado.");
     }
@@ -120,7 +123,7 @@ export async function autenticar(correo: unknown, clave: unknown) {
     typeof correo !== "string" ||
     typeof clave !== "string" ||
     correo.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim()) ||
+    !esCorreoValido(correo.trim()) ||
     clave.length === 0 ||
     Buffer.byteLength(clave, "utf8") > 72
   ) {

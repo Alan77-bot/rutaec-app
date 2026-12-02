@@ -1,0 +1,94 @@
+.mapa-viaje-pisos {
+  align-items: flex-start;
+}
+.mapa-viaje-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+}
+.mapa-viaje-piso {
+  width: max-content;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.mapa-viaje-cuadricula {
+  display: grid;
+  gap: 8px 6px;
+}
+.mapa-viaje-celda {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+}
+.mapa-viaje-cabina {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--linea, #dbe4ee);
+}
+.mapa-viaje-cabina span {
+  display: grid;
+  text-align: center;
+  gap: 5px;
+  justify-items: center;
+}
+.mapa-viaje-cabina b {
+  font-size: 24px;
+  color: var(--suave, #64748b);
+}
+.mapa-viaje-cabina small {
+  max-width: 72px;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.mapa-viaje-elemento {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  background: #e5ebf2;
+  border: 1px solid #c5d1dd;
+  border-radius: 9px;
+  color: #41566c;
+}
+.mapa-viaje-elemento b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.mapa-viaje-elemento small {
+  font-size: 10px;
+}
+.mapa-viaje-vacio {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #c6cdd6;
+}
+.mapa-viaje-posterior {
+  text-align: center;
+  margin-top: 16px;
+  color: var(--suave, #64748b);
+  font-size: 10px;
+}
+.mapa-viaje-nota {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f2f5f9;
+  color: #526174;
+  font-size: 0.85rem;
+}
+.categoria-condiciones {
+  display: block;
+  color: var(--suave, #64748b);
+  font-size: 0.85rem;
+  margin: 6px 0 12px;
+}
+
+.mapa-viaje-cabina > span:only-child {
+  grid-column: 1 / -1;
+}
