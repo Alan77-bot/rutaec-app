@@ -41,6 +41,19 @@ export default function PropuestaRotacion({ datos, desde, hasta, cerrar }) {
     }catch(e){if(!c.signal.aborted)setError(e.message)}finally{if(!c.signal.aborted)setOcupado(false)}
   }
   const mover=(campo,i,delta)=>{const lista=[...form[campo]];[lista[i],lista[i+delta]]=[lista[i+delta],lista[i]];cambiar({[campo]:lista})}
+  async function descargarPdf() {
+    if(ocupado||!publicado)return
+    setOcupado(true);setError('');const c=new AbortController();peticion.current=c
+    try{
+      const r=await fetch(`/api/horarios/planificacion/programaciones/${registro.id}/pdf`,{credentials:'include',signal:c.signal})
+      if(!r.ok){const b=await r.json();throw new Error(b.error||'No se pudo descargar la hoja de ruta')}
+      if(!r.headers.get('Content-Type')?.includes('application/pdf'))throw new Error('La respuesta no contiene un PDF válido')
+      const archivo=await r.blob();if(c.signal.aborted)return
+      const url=URL.createObjectURL(archivo),enlace=document.createElement('a')
+      enlace.href=url;enlace.download=`hoja-ruta-${registro.id}.pdf`;document.body.appendChild(enlace);enlace.click();enlace.remove()
+      setTimeout(()=>URL.revokeObjectURL(url),30000)
+    }catch(e){if(!c.signal.aborted)setError(e.message)}finally{if(!c.signal.aborted)setOcupado(false)}
+  }
   async function calcular(nuevas=[],version) {
     if(ocupado)return
     setOcupado(true);setError('');const c=new AbortController();peticion.current=c
@@ -58,6 +71,7 @@ export default function PropuestaRotacion({ datos, desde, hasta, cerrar }) {
     <div className="rotacion-listas">{listado('frecuencia_ids','Posiciones de frecuencia',datos.filas.filter(f=>f.tipo==='FRECUENCIA'&&f.autorizada&&f.activa).map(f=>({id:f.id,nombre:`${f.codigo} · ${f.ruta} · ${f.salida}`})))}{listado('bus_ids','Orden inicial de buses',datos.buses.map(b=>({id:b.id,nombre:`Bus ${b.numero_unidad} · ${b.placa}${b.estado==='ACTIVO'?'':` · ${b.estado}`}`})))}</div>
     <p>{Math.max(0,form.bus_ids.length-form.frecuencia_ids.length)} posiciones de parada. La rotación avanza por día calendario aunque una frecuencia no opere. Para sustituir una celda, puedes dejar un bus de reserva fuera del orden inicial.</p>
     <div className="acciones"><button className="btn btn-claro" disabled={bloqueado||!datos.grupo.activo||!form.frecuencia_ids.length||form.bus_ids.length<form.frecuencia_ids.length} onClick={()=>calcular()}>{ocupado?'Procesando…':'Calcular propuesta'}</button><button className="btn btn-oscuro" disabled={bloqueado||!respuesta||guardado} onClick={()=>persistir('guardar')}>Guardar borrador</button><button className="btn btn-oscuro" disabled={bloqueado||!guardado||!registro||!respuesta||!!respuesta.conflictos} onClick={()=>setConfirmar(true)}>Revisar y publicar</button></div>
+    {publicado&&<button className="btn btn-oscuro" disabled={ocupado} onClick={descargarPdf}>{ocupado?'Procesando…':'Descargar hoja de ruta PDF'}</button>}
     {error&&<p role="alert" className="auth-aviso">{error}</p>}
     {respuesta&&<><p role="status"><strong>{publicado?'Programación publicada.':'Propuesta sin publicar.'}</strong> {respuesta.conflictos} celdas con conflicto. {!publicado&&'Recalcular descarta las sustituciones actuales.'}</p><div className="hoja-matriz" role="region" aria-label="Propuesta diagonal editable" tabIndex={0}><table><caption>{datos.grupo.nombre} · Propuesta</caption><thead><tr><th scope="col">Posición</th>{respuesta.fechas.map(d=><th key={d} scope="col">{d.slice(8)}/{d.slice(5,7)}/{d.slice(0,4)}</th>)}</tr></thead><tbody>{form.bus_ids.map((_,p)=><tr key={p}><th scope="row">{respuesta.celdas.find(c=>c.posicion===p)?.nombre}</th>{respuesta.fechas.map(d=>{
       const c=respuesta.celdas.find(c=>c.fecha===d&&c.posicion===p)
