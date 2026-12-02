@@ -1,3 +1,4 @@
+import guardadoBusRoutes from "../modules/buses/flota.guardado.routes.js";
 import { Router } from "express";
 
 import usuariosRoutes from "../modules/usuarios/usuarios.routes.js";
@@ -25,6 +26,7 @@ const router = Router();
 
 router.use("/usuarios", usuariosRoutes);
 router.use("/cooperativas", cooperativasRoutes);
+router.use("/flota", guardadoBusRoutes);
 router.use("/ventas", ventanillaRoutes);
 router.use("/buses", busesRoutes);
 router.use("/pagos", cuentasPagoRoutes);
