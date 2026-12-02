@@ -17,6 +17,7 @@ services:
       - ./database/init/rutaec_catalogo.sql:/docker-entrypoint-initdb.d/02-rutaec-catalogo.sql:ro
       - ./database/init/rutaec_configuracion.sql:/docker-entrypoint-initdb.d/03-rutaec-configuracion.sql:ro
       - ./database/init/rutaec_ventanilla.sql:/docker-entrypoint-initdb.d/04-rutaec-ventanilla.sql:ro
+      - ./database/init/rutaec_rol_chofer.sql:/docker-entrypoint-initdb.d/05-rutaec-rol-chofer.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
