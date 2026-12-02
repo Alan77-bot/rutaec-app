@@ -39,7 +39,8 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
     }
     process.env.FRONTEND_URL=origin;
     const router=(await import("./categorias.routes.js")).default;
-    const app=express(); app.use(express.json(),router);
+    const buses=(await import("./buses.routes.js")).default;
+    const app=express(); app.use(express.json()); app.use("/buses",buses); app.use(router);
     server=await new Promise<Server>(resolve=>{const s=app.listen(0,"127.0.0.1",()=>resolve(s));});
     base="http://127.0.0.1:"+(server.address() as AddressInfo).port;
   });
@@ -127,6 +128,27 @@ describe("CDCA-27: API y persistencia de categorías", { skip: process.env.RUTAE
       const after=await c.query("SELECT * FROM rutaec.asientos_viaje WHERE viaje_id=$1 AND id=$2",[a.viaje_id,seat.id]);
       assert.deepEqual(after.rows[0],seat);
     } finally { await c.query("ROLLBACK"); c.release(); }
+  });
+  it("guarda distribución completa por HTTP y rechaza categorías inválidas sin alterar el plano",async()=>{
+    const {rows:[grupo]}=await pool.query("SELECT id,cooperativa_id FROM rutaec.grupos_buses LIMIT 1");
+    assert.ok(grupo);
+    await pool.query("UPDATE rutaec.miembros_cooperativa SET cooperativa_id=$1 WHERE usuario_id=$2",[grupo.cooperativa_id,users[0]]);
+    const {rows:[bus]}=await pool.query("INSERT INTO rutaec.buses(cooperativa_id,grupo_id,placa,numero_unidad,color,marca_chasis,marca_carroceria,pisos,capacidad) VALUES($1,$2,'QAZ-9876','9876','Blanco','QA','QA',1,2) RETURNING id",[grupo.cooperativa_id,grupo.id]);
+    const cat=await create();
+    const url=base+"/buses/"+bus.id+"/asientos";
+    const seats=[1,2].map(n=>({numero:String(n),piso:1,fila:1,columna:n,categoria:cat.codigo,preferencial:false,accesible:false,activo:true}));
+    const put=(asientos:unknown,user=0)=>fetch(url,{method:"PUT",headers:{Cookie:"rutaec_sesion="+tokens[user],Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({asientos})});
+    assert.equal((await put(seats)).status,200);
+    const read=async()=> (await pool.query("SELECT * FROM rutaec.asientos_bus WHERE bus_id=$1 ORDER BY numero",[bus.id])).rows;
+    const before=await read(); assert.equal(before.length,2);
+    assert.ok(before.every(a=>a.categoria===cat.codigo));
+    const inactive=await create();
+    assert.equal((await api("/"+inactive.codigo,"PUT",{...payload,activa:false,version:inactive.version})).status,200);
+    assert.equal((await put(seats.map(a=>({...a,categoria:inactive.codigo})))).status,409);
+    assert.equal((await put(seats,1)).status,404);
+    assert.equal((await put(seats,3)).status,403);
+    assert.deepEqual(await read(),before);
+    await pool.query("UPDATE rutaec.miembros_cooperativa SET cooperativa_id=$1 WHERE usuario_id=$2",[coops[0],users[0]]);
   });
   it("serializa asignación y desactivación de la misma categoría",async()=>{
     const {rows:[a]}=await pool.query("SELECT a.id,b.cooperativa_id,a.categoria FROM rutaec.asientos_bus a JOIN rutaec.buses b ON b.id=a.bus_id LIMIT 1");

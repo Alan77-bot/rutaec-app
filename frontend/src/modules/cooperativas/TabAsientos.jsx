@@ -100,6 +100,8 @@ export default function TabAsientos({ cooperativaId }) {
   const [estadoCategorias, setEstadoCategorias] = useState("cargando");
   useEffect(() => {
     const control = new AbortController();
+    setCategorias([]);
+    setEstadoCategorias("cargando");
     flota("/categorias", "GET", undefined, control.signal)
       .then(datos => { if (!control.signal.aborted) { setCategorias(datos.filter(c => c.activa)); setEstadoCategorias("listo"); } })
       .catch(() => { if (!control.signal.aborted) { setCategorias([]); setEstadoCategorias("error"); } });
@@ -1016,10 +1018,11 @@ export default function TabAsientos({ cooperativaId }) {
                         const motivos = conflictosVisuales.get(asiento) || [];
                         const tieneConflicto = motivos.length > 0;
 
+                        const categoriaVisual = categorias.find(c => c.codigo === asiento.categoria);
                         const fondo = !asiento.activo
                           ? "#e5e7eb"
-                          : asiento.categoria === "VIP"
-                          ? "#fbbf24"
+                          : categoriaVisual?.color
+                          ? categoriaVisual.color
                           : asiento.accesible
                           ? "#dbeafe"
                           : asiento.preferencial
@@ -1030,7 +1033,7 @@ export default function TabAsientos({ cooperativaId }) {
                           <button
                             key={llave}
                             type="button"
-                            title={tieneConflicto ? `Asiento ${asiento.numero}: ${motivos.join(" ")}` : `Editar asiento ${asiento.numero}`}
+                            title={tieneConflicto ? `Asiento ${asiento.numero}: ${motivos.join(" ")}` : `Editar asiento ${asiento.numero} — ${categoriaVisual?.nombre || asiento.categoria}${asiento.accesible ? " · Accesible" : ""}${asiento.preferencial ? " · Preferencial" : ""}`}
                             onClick={() => abrirCelda(fila, columna)}
                             style={{
                               width: 48,
@@ -1039,6 +1042,7 @@ export default function TabAsientos({ cooperativaId }) {
                               border: tieneConflicto ? "2px solid #dc2626" : "1px solid #b6c5d5",
                               background: tieneConflicto ? "#fee2e2" : fondo,
                               color: "#17243a",
+                              textShadow: "0 0 3px white, 0 0 3px white",
                               fontWeight: 800,
                               cursor: "pointer",
                             }}

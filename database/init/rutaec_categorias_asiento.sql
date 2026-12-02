@@ -57,8 +57,8 @@ DECLARE cat record;
 BEGIN
  SELECT c.nombre,c.color,c.condiciones,c.version INTO cat
  FROM rutaec.categorias_asiento c JOIN rutaec.viajes v ON v.cooperativa_id=c.cooperativa_id
- WHERE v.id=NEW.viaje_id AND c.codigo=NEW.categoria FOR SHARE OF c;
- IF NOT FOUND THEN RAISE EXCEPTION 'La categoría no pertenece a la cooperativa del viaje' USING ERRCODE='23514'; END IF;
+ WHERE v.id=NEW.viaje_id AND c.codigo=NEW.categoria AND c.activa FOR SHARE OF c;
+ IF NOT FOUND THEN RAISE EXCEPTION 'La categoría está inactiva o no pertenece a la cooperativa del viaje' USING ERRCODE='23514'; END IF;
  NEW.categoria_nombre:=cat.nombre; NEW.categoria_color:=cat.color;
  NEW.categoria_condiciones:=cat.condiciones; NEW.categoria_version:=cat.version;
  RETURN NEW;
