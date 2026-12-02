@@ -6,6 +6,8 @@ semana en que opera y la resolución que la respalda.
 Las respuestas de error tienen la forma `{ "error": "mensaje" }`.
 Los días usan la numeración ISO: 1 = lunes … 7 = domingo.
 
+El gerente utiliza ahora la pantalla unificada **Rutas y frecuencias** y los endpoints compuestos de [rutas](rutas.md#servicio-compuesto-cc-01--cdca-34). Estos guardan recorrido y frecuencia en una misma transacción y consultan las frecuencias de la cooperativa de la sesión. Los endpoints de este documento conservan su contrato anterior para compatibilidad, incluido el listado público.
+
 ## Permisos
 
 | Endpoint | Acceso |

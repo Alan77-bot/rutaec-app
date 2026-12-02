@@ -11,7 +11,6 @@ import TabChoferes from './TabChoferes'
 import TabFlota from './TabFlota'
 import TabPersonalizacion from './TabPersonalizacion'
 import Rutas from '../rutas/Rutas'
-import Frecuencias from '../horarios/Frecuencias'
 import GestionCatalogo from '../../components/GestionCatalogo'
 import HojaRuta from '../horarios/HojaRuta'
 import { usePersonalizacion } from '../../context/PersonalizacionContext'
@@ -23,7 +22,7 @@ export default function PanelCoop() {
 
   const [parametros] = useSearchParams()
   const original = parametros.get('seccion')
-  const seccion = ['asientos', 'personal-bus'].includes(original) ? 'buses' : original
+  const seccion = original === 'frec' ? 'rutas' : ['asientos', 'personal-bus'].includes(original) ? 'buses' : original
   const tab = apartadosGerente.some(o => o.id === seccion) ? seccion : 'hoja'
   const [cooperativaRemota, setCooperativaRemota] = useState(null)
   const [cargandoCoop, setCargandoCoop] = useState(true)
@@ -147,12 +146,11 @@ export default function PanelCoop() {
       {tab === 'grupos' && <GestionCatalogo recurso="grupos" />}
       {tab === 'hoja' && <HojaRuta />}
 
-      {tab === 'frec' && <Frecuencias integrada onTotalChange={setTotalFrecuencias} />}
 
       {tab === 'resoluciones' && <GestionCatalogo recurso="resoluciones" />}
       {tab === 'opiniones' && <GestionValoraciones />}
       {tab === 'cuentas' && <GestionCatalogo recurso="cuentas" />}
-      {tab === 'rutas' && <Rutas integrada />}
+      {tab === 'rutas' && <Rutas integrada onTotalChange={setTotalFrecuencias} />}
       {tab === 'buses' && <TabFlota onTotalBusesChange={setTotalBuses} />}
 
 

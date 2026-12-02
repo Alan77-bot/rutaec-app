@@ -3,10 +3,16 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext'
 import Dialogo from '../../components/ui/Dialogo'
 import { rutasService } from './services/rutas.service'
+import RutasFrecuencias from './RutasFrecuencias'
 
 const formularioVacio = () => ({ nombre: '', paradas: [{ terminal_id: '', minutos: '0' }, { terminal_id: '', minutos: '' }] })
 
-export default function Rutas({ integrada = false }) {
+export default function Rutas(props) {
+  const { sesion } = useApp()
+  return sesion?.rol === 'cooperativa' ? <RutasFrecuencias {...props} /> : <CatalogoRutas {...props} />
+}
+
+function CatalogoRutas({ integrada = false }) {
   const { sesion, ejecutar } = useApp()
   const esGerente = sesion?.rol === 'cooperativa'
   const [rutas, setRutas] = useState([])
