@@ -517,6 +517,21 @@ model incidencias {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+// CDCA-30: índice único parcial de asociación activa en rutaec_personal_bus.sql.
+model personal_bus_asignaciones {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cooperativa_id String @db.Uuid
+  bus_id String @db.Uuid
+  usuario_id String @db.Uuid
+  puesto String
+  asignado_por String @db.Uuid
+  asignado_en DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  retirado_en DateTime? @db.Timestamptz(6)
+  retirado_por String? @db.Uuid
+  @@index([cooperativa_id,bus_id,asignado_en(sort: Desc)],map: "personal_bus_consulta")
+  @@schema("rutaec")
+}
+
 model miembros_cooperativa {
   cooperativa_id String       @db.Uuid
   usuario_id     String       @db.Uuid
