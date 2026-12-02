@@ -27,7 +27,7 @@ describe('operaciones reales de perfil, pagos y revisiones',{skip:process.env.RU
   }
   function comprobante(compraId:string,importe:string){const f=new FormData();for(const [k,v] of Object.entries({compra_id:compraId,metodo:'TRANSFERENCIA',cuenta_bancaria_id:bancoId,clave_idempotencia:randomUUID(),numero_referencia:'QA-'+randomUUID(),fecha_operacion:new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil'}).format(new Date()),importe_declarado:importe}))f.append(k,v);f.append('archivo',new Blob(['%PDF-1.4\nCOMPROBANTE SINTETICO QA SIN VALOR BANCARIO\n%%EOF'],{type:'application/pdf'}),'qa.pdf');return f;}
   async function presentar(c: {id:string;total:string}){const r=await pedir(cliente,'/pagos','POST',comprobante(c.id,String(c.total)));assert.equal(r.status,201,JSON.stringify(r.b));return prisma.revisiones.findFirstOrThrow({where:{pagos:{compra_id:c.id}}});}
-  async function tomar(id:string){const r=await pedir(oficina,`/pagos/revisiones/${id}/tomar`,'POST',{});assert.equal(r.status,200,JSON.stringify(r.b));}
+  async function tomar(id:string,quien=oficina){const r=await pedir(quien,`/pagos/revisiones/${id}/tomar`,'POST',{});assert.equal(r.status,200,JSON.stringify(r.b));}
   before(async()=>{
     ({prisma}=await import('../../lib/prisma.js'));for(const rol of ['CLIENTE','OFICINISTA'])await prisma.roles.upsert({where:{codigo:rol},update:{},create:{codigo:rol,nombre:rol}});
     const app=(await import('../../app.js')).default;servidor=await new Promise<Server>(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});base=`http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
@@ -58,9 +58,9 @@ describe('operaciones reales de perfil, pagos y revisiones',{skip:process.env.RU
   it('revisión exclusiva, corrección, aprobación, boleto y devolución manual',async()=>{
     const c=await reservar(),r=await presentar(c);const intentos=await Promise.all([pedir(oficina,`/pagos/revisiones/${r.id}/tomar`,'POST',{}),pedir(segundo,`/pagos/revisiones/${r.id}/tomar`,'POST',{})]);assert.deepEqual(intentos.map(i=>i.status).sort(),[200,409]);const revisor=intentos[0].status===200?oficina:segundo;
     assert.equal((await pedir(revisor,`/pagos/revisiones/${r.id}/resolver`,'POST',{decision:'CORREGIR',motivo:'Adjuntar un comprobante legible de prueba'})).status,200);
-    const pago=await prisma.pagos.findFirstOrThrow({where:{compra_id:c.id}});assert.equal((await pedir(cliente,`/pagos/revisiones/pagos/${pago.id}/corregir`,'POST',comprobante(c.id,String(c.total)))).status,201);assert.equal(await prisma.comprobantes_pago.count({where:{pago_id:pago.id}}),2);await tomar(r.id);
-    const aprobado=await pedir(oficina,`/pagos/revisiones/${r.id}/resolver`,'POST',{decision:'APROBAR',motivo:'Conciliación ficticia QA',importeVerificado:String(c.total),referencia:'QA-'+randomUUID()});assert.equal(aprobado.status,200,JSON.stringify(aprobado.b));assert.equal((await prisma.compras.findUniqueOrThrow({where:{id:c.id}})).estado,'CONFIRMADA');
-    assert.equal((await pedir(oficina,`/pagos/revisiones/${r.id}/resolver`,'POST',{decision:'APROBAR',motivo:'Reintento QA',importeVerificado:String(c.total),referencia:'QA-repetida'})).status,409);const b=await prisma.boletos.findFirstOrThrow({where:{compra_id:c.id}});assert.equal(await prisma.boletos.count({where:{compra_id:c.id}}),1);
+    const pago=await prisma.pagos.findFirstOrThrow({where:{compra_id:c.id}});assert.equal((await pedir(cliente,`/pagos/revisiones/pagos/${pago.id}/corregir`,'POST',comprobante(c.id,String(c.total)))).status,201);assert.equal(await prisma.comprobantes_pago.count({where:{pago_id:pago.id}}),2);await tomar(r.id,revisor);
+    const aprobado=await pedir(revisor,`/pagos/revisiones/${r.id}/resolver`,'POST',{decision:'APROBAR',motivo:'Conciliación ficticia QA',importeVerificado:String(c.total),referencia:'QA-'+randomUUID()});assert.equal(aprobado.status,200,JSON.stringify(aprobado.b));assert.equal((await prisma.compras.findUniqueOrThrow({where:{id:c.id}})).estado,'CONFIRMADA');
+    assert.equal((await pedir(revisor,`/pagos/revisiones/${r.id}/resolver`,'POST',{decision:'APROBAR',motivo:'Reintento QA',importeVerificado:String(c.total),referencia:'QA-repetida'})).status,409);const b=await prisma.boletos.findFirstOrThrow({where:{compra_id:c.id}});assert.equal(await prisma.boletos.count({where:{compra_id:c.id}}),1);
     for(const path of [`/boletos/${b.id}/pdf`,`/boletos/${b.id}/qr`,`/boletos/recibos/${c.id}`]){const doc=await pedir(cliente,path);assert.equal(doc.status,200);assert.ok(doc.b.bytes>0);}
     assert.equal((await pedir(cliente,'/incidencias','POST',{compraId:c.id,tipo:'DEVOLUCION',motivo:'Devolución ficticia QA'})).status,201);const inc=await prisma.incidencias.findFirstOrThrow({where:{compra_id:c.id,tipo:'DEVOLUCION'}});
     assert.equal((await pedir(oficina,`/incidencias/${inc.id}/resolver`,'POST',{decision:'REEMBOLSO',motivo:'Devolución de prueba, sin dinero real',importe:String(c.total),cancelarCompra:true})).status,200);const reembolso=await prisma.reembolsos.findFirstOrThrow({where:{incidencia_id:inc.id}});assert.equal(reembolso.estado,'APROBADO');assert.equal((await prisma.boletos.findUniqueOrThrow({where:{id:b.id}})).estado,'ANULADO');
@@ -93,5 +93,48 @@ describe('operaciones reales de perfil, pagos y revisiones',{skip:process.env.RU
     const c=await reservar(),body={compraId:c.id,claveIdempotencia:randomUUID(),numero:'4242424242424242',titular:'QA Sin Cobro',vencimiento:'12/35',codigoSeguridad:'123',resultado:'APROBADO'};
     const r=await pedir(cliente,'/pagos/tarjeta-demo','POST',body);assert.equal(r.status,200,JSON.stringify(r.b));assert.equal((await pedir(cliente,'/pagos/tarjeta-demo','POST',body)).status,200);assert.equal(await prisma.boletos.count({where:{compra_id:c.id}}),1);const pago=await prisma.pagos.findFirstOrThrow({where:{compra_id:c.id}});assert.equal(pago.proveedor,'DEMO_SIN_COBRO');assert.ok(!JSON.stringify(pago).includes(body.numero));
     const rechazada=await reservar();assert.equal((await pedir(cliente,'/pagos/tarjeta-demo','POST',{...body,compraId:rechazada.id,claveIdempotencia:randomUUID(),resultado:'RECHAZADO'})).status,200);assert.equal((await prisma.pagos.findFirstOrThrow({where:{compra_id:rechazada.id}})).estado,'FALLIDO');assert.equal(await prisma.boletos.count({where:{compra_id:rechazada.id}}),0);
+  });
+  it('CDCA-52: abordaje único, anulación y cancelación serializadas en PostgreSQL',async()=>{
+    const {confirmarAbordaje}=await import('../boletos/boletos.verificacion.js');
+    const {Pool}=await import('pg');const pool=new Pool({connectionString:process.env.DATABASE_URL});
+    const sesion={id:oficina.id,rol:'oficinista' as const,coopId};
+    async function emitir(){
+      const c=await reservar(),r=await presentar(c);await tomar(r.id);
+      const pago=await pedir(oficina,`/pagos/revisiones/${r.id}/resolver`,'POST',{decision:'APROBAR',motivo:'QA abordaje ficticio',importeVerificado:String(c.total),referencia:'QA-'+randomUUID()});
+      assert.equal(pago.status,200,JSON.stringify(pago.b));
+      return prisma.boletos.findFirstOrThrow({where:{compra_id:c.id}});
+    }
+    async function esperarBloqueado(pid:number){
+      for(let i=0;i<200;i++){
+        const {rows}=await pool.query('SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE $1::int=ANY(pg_blocking_pids(pid))) AS bloqueado',[pid]);
+        if(rows[0].bloqueado)return;
+        await new Promise(r=>setTimeout(r,20));
+      }
+      assert.fail('El abordaje no esperó el bloqueo concurrente');
+    }
+    try {
+      const b=await emitir(),hora=()=>new Date((b.datos_emision as {salida:string}).salida);
+      const qr='RUTAEC:'+b.qr_token;
+      assert.equal((await confirmarAbordaje(qr,{...sesion,coopId:randomUUID()},viajeId,hora)).resultado,'NO_ENCONTRADO');
+      assert.equal((await confirmarAbordaje(qr,sesion,viajeId,()=>new Date(+hora()-4*3600000))).resultado,'FUERA_DE_HORARIO');
+      const resultados=await Promise.all([confirmarAbordaje(qr,sesion,viajeId,hora),confirmarAbordaje(qr,sesion,viajeId,hora)]);
+      assert.deepEqual(resultados.map(r=>r.resultado).sort(),['VALIDO','YA_ABORDADO']);
+      assert.equal(await prisma.eventos_salida.count({where:{clave_deduplicacion:'abordaje:'+b.id}}),1);
+      for(const cancelarViaje of [false,true]) {
+        const boleto=await emitir(),bloqueo=await pool.connect();let pendiente:Promise<unknown>|undefined;
+        try {
+          await bloqueo.query('BEGIN');const {rows:[{pid}]}=await bloqueo.query('SELECT pg_backend_pid() AS pid');
+          if(cancelarViaje)await bloqueo.query('SELECT id FROM rutaec.viajes WHERE id=$1 FOR UPDATE',[viajeId]);
+          else await bloqueo.query('SELECT id FROM rutaec.boletos WHERE id=$1 FOR UPDATE',[boleto.id]);
+          const vuelo=confirmarAbordaje('RUTAEC:'+boleto.qr_token,sesion,viajeId,()=>new Date((boleto.datos_emision as {salida:string}).salida));pendiente=vuelo;
+          await esperarBloqueado(pid);
+          if(cancelarViaje)await bloqueo.query("UPDATE rutaec.viajes SET estado='CANCELADO',motivo_cancelacion='QA concurrencia abordaje' WHERE id=$1",[viajeId]);
+          else await bloqueo.query("UPDATE rutaec.boletos SET estado='ANULADO',anulado_en=clock_timestamp(),motivo_anulacion='QA concurrencia' WHERE id=$1",[boleto.id]);
+          await bloqueo.query('COMMIT');
+          assert.equal((await vuelo).resultado,cancelarViaje?'VIAJE_CANCELADO':'ANULADO');
+          assert.equal(await prisma.eventos_salida.count({where:{clave_deduplicacion:'abordaje:'+boleto.id}}),0);
+        } finally {await bloqueo.query('ROLLBACK');bloqueo.release();if(pendiente)await pendiente;}
+      }
+    } finally {await pool.end();}
   });
 });

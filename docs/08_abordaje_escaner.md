@@ -38,7 +38,11 @@ Reglas:
 
 ## Pruebas
 
+La confirmación coordina en una transacción los bloqueos viaje → compra → boleto, compatibles con cancelación de viaje y anulación por devolución. Después de esperar se vuelve a leer y validar el boleto, y se inserta el evento dentro de la misma transacción. La clave única sigue protegiendo los reintentos. El reloj opcional del servicio se usa solo en pruebas con viajes futuros; el endpoint no acepta un reloj del navegador.
+
+operaciones.integration.test.ts incluye PostgreSQL real: doble escaneo, cooperativa ajena, fuera de horario, y anulaciones/cancelaciones confirmadas mientras el abordaje espera el bloqueo. No modifica las fechas de snapshots publicados para simular el tiempo.
+
 - Backend: `npm test` en `backend/` (incluye código corto del boleto).
 - Frontend: `node --test tests/*.test.mjs` en `frontend/`.
-- Falta ejecutar, con base de datos de pruebas: abordaje simultáneo del mismo boleto, boleto de otro
-  viaje/cooperativa y fuera de horario. La prueba con celular, HTTPS y cámara real está pendiente.
+- Ejecutado en PostgreSQL QA: doble escaneo, cooperativa ajena, fuera de horario y anulación/cancelación concurrentes. La suite backend pasó 216 pruebas, sin fallos ni omisiones, al revisar esta corrección.
+- Quedan la comprobación HTTP del viaje incorrecto y la prueba con celular, HTTPS y cámara real. El reloj controlado de la prueba de servicio no sustituye estas verificaciones del dispositivo.
