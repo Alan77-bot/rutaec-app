@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { contenidoQr, extraerToken } from "./boletos.qr.js";
-import { evaluarBoleto, puedeVerificar } from "./boletos.verificacion.js";
+import { esCodigoCorto, evaluarBoleto, puedeVerificar } from "./boletos.verificacion.js";
 import type { DatosEmision } from "./boletos.service.js";
 
 const TOKEN = "2801b8f0-888f-4ea4-9d0b-36b85ab39eed";
@@ -99,5 +99,17 @@ describe("quién puede verificar", () => {
   it("clientes y personal de otra cooperativa, no", () => {
     assert.equal(puedeVerificar({ id: "u", rol: "usuario", coopId: null }, "coop-1"), false);
     assert.equal(puedeVerificar({ id: "u", rol: "oficinista", coopId: "coop-2" }, "coop-1"), false);
+  });
+});
+
+describe("código corto del boleto", () => {
+  it("acepta solo los 8 caracteres hexadecimales impresos en el boleto", () => {
+    assert.equal(esCodigoCorto("2801b8f0"), true);
+    assert.equal(esCodigoCorto(" 2801B8F0 "), true);
+    assert.equal(esCodigoCorto("2801b8f"), false);
+    assert.equal(esCodigoCorto("2801b8f0a"), false);
+    assert.equal(esCodigoCorto("2801b8f%"), false);
+    assert.equal(esCodigoCorto(`RUTAEC:${TOKEN}`), false);
+    assert.equal(esCodigoCorto(undefined), false);
   });
 });

@@ -1,0 +1,9 @@
+# Plano de asientos — CDCA-28 / issue #83
+
+Dependencia: integrar CDCA-27 (#82) antes de habilitar estas rutas. SQL: esquema general → rutaec_categorias_asiento.sql → rutaec_planos_bus.sql → rutaec_flota_historial.sql. Respaldar; usar ON_ERROR_STOP. No borrar el volumen. Categorías/condiciones de las copias nuevas se congelan al insertar; las antiguas no se inventan. El plano publicado se congela en la misma transacción y verifica que la copia de asientos coincida con la plantilla. Los viajes antiguos usan geometría de sus propios asientos, sin atribuir baños/escaleras actuales.
+
+GET/PUT /api/flota/buses/:busId/plano, solo gerente de la cooperativa, Origin autorizado para PUT. Requiere versión actual (0 si no hay plano); bloqueo de bus y catálogo. Versiones obsoletas reciben 409. Asientos activos = capacidad; baño, escalera, puerta, vacíos y asiento auxiliar no se venden. El servidor renumera por piso/fila/columna. El editor conserva el pasillo y admite cinco asientos solo al fondo. Un piso no admite escalera entre pisos. Plantillas con/sin baño y dos pisos, piezas arrastrables o seleccionables, categorías por código estable.
+
+La API antigua rechaza sobrescribir planos versionados. Los cambios generales de pisos/capacidad con asientos se rechazan: utilizar el guardado atómico de CDCA-29. La vista de distribución se integra en el asistente de ese PR; no añadir menús duplicados. Disponibilidad devuelve plano y categorías históricas, usa IDs de asientos_viaje. Los documentos consumen snapshot, no catálogo mutable. No habilitar categorías nuevas en programación hasta que el líder integre sus tarifas.
+
+Reversión: retirar interfaz/rutas y conservar planos/snapshots ya usados; no reconstruir viajes desde la plantilla modificable ni borrar compras. QA Alan: editar y recargar, dos editores, dos pisos, teclado/móvil, compra y boleto históricos tras cambiar plantilla.

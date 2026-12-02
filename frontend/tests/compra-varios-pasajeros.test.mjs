@@ -27,6 +27,17 @@ test('al volver a elegir asientos no se pierden los datos ya escritos', () => {
   assert.equal(nuevos[1].nombre, '');
 });
 
+test('al volver se refrescan la categoría del asiento, su nombre y sus condiciones', () => {
+  const crear = (asientoId) => ({ asientoId, nombre: '', asiento: '3A', categoria: 'CAT_0001', categoria_nombre: 'Ejecutivo', categoria_condiciones: 'Incluye manta', precio: 5 });
+  const previos = [{ asientoId: 'a1', nombre: 'Carla Ruiz', asiento: '3A', categoria: 'NORMAL', categoria_nombre: 'Normal', categoria_condiciones: null, precio: 3 }];
+  const [p] = armarPasajeros(['a1'], previos, crear);
+  assert.equal(p.nombre, 'Carla Ruiz', 'lo escrito se conserva');
+  assert.equal(p.categoria, 'CAT_0001');
+  assert.equal(p.categoria_nombre, 'Ejecutivo');
+  assert.equal(p.categoria_condiciones, 'Incluye manta');
+  assert.equal(p.precio, 5);
+});
+
 test('la confirmación conserva la fecha de nacimiento pero toma los nombres corregidos', () => {
   const crear = (p) => ({ asientoId: p.asientoId, nombres: p.nombre, tipoDocumento: 'CEDULA', paisDocumento: 'EC', fechaNacimiento: '', validacionId: '', politicaId: '', documentoVerificado: false });
   const previos = [{ asientoId: 'a1', nombres: 'Carla', tipoDocumento: 'CEDULA', paisDocumento: 'EC', fechaNacimiento: '1995-04-10', validacionId: 'v1', politicaId: '', documentoVerificado: false }];
