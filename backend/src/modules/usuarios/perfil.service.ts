@@ -4,6 +4,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { ErrorAutenticacion } from "./usuarios.service.js";
 import { enviarCodigoCambioCorreo } from "./perfil.correo.js";
+import { esRechazoDelDestinatario } from "./correo.envio.js";
+import { esCorreoValido } from "./correo.validacion.js";
 
 const camposPerfil = {
   id: true, nombres: true, apellidos: true, telefono: true, correo: true,
@@ -97,7 +99,7 @@ export async function cambiarClavePerfil(id: string, token: unknown, entrada: un
 export async function solicitarCorreoPerfil(id: string, token: unknown, entrada: unknown) {
   const d = datos(entrada, ["nuevoCorreo", "claveActual"]);
   const nuevoCorreo = texto(d.nuevoCorreo, "nuevo correo", 254).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevoCorreo)) throw error("Escribe un correo válido.");
+  if (!esCorreoValido(nuevoCorreo)) throw error("Escribe un correo válido.");
   const anterior = await comprobarClave(id, d.claveActual);
   if (anterior.correo.toLowerCase() === nuevoCorreo) throw error("Escribe un correo diferente del actual.");
   const codigo = randomInt(0, 1000000).toString().padStart(6, "0");
@@ -113,9 +115,11 @@ export async function solicitarCorreoPerfil(id: string, token: unknown, entrada:
   });
   try {
     await enviarCodigoCambioCorreo(nuevoCorreo, codigo);
-  } catch {
+  } catch (fallo) {
     await prisma.tokens_acceso.updateMany({ where: { id: registro.id, consumido_en: null, revocado_en: null }, data: { revocado_en: new Date() } });
-    throw error("No se pudo enviar el código. Tu correo actual no cambió; vuelve a solicitarlo en un minuto.", 503);
+    throw esRechazoDelDestinatario(fallo)
+      ? error("El servidor de ese correo no aceptó el mensaje. Revisa la dirección; tu correo actual no cambió.", 422)
+      : error("No se pudo enviar el código. Tu correo actual no cambió; vuelve a solicitarlo en un minuto.", 503);
   }
   return { mensaje: "Código enviado al nuevo correo. El correo actual sigue vigente hasta confirmar.", verificacionId: registro.id, venceEn: registro.vence_en.toISOString() };
 }

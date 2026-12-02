@@ -14,7 +14,12 @@
 | ADMINISTRADOR | admin |
 | GERENTE | cooperativa |
 | OFICINISTA | oficinista |
+| CHOFER | chofer |
 | CLIENTE | usuario |
+
+El rol `chofer` (CC-10) tiene un alcance cerrado: `autenticar` le responde 403 en
+cualquier ruta que no sea `/api/usuarios/*`, `/api/notificaciones` o `/api/chofer/*`,
+aunque la ruta solo exija sesión. Ver `docs/api/choferes.md`.
 
 ## Ejemplo de integración
 

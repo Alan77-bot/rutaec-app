@@ -46,6 +46,8 @@ export async function crearReserva(s: SesionAutenticada, entrada: Record<string,
   if (!uuid(entrada.viajeId) || !uuid(entrada.claveIdempotencia)) throw new ErrorReserva(400, "Viaje o solicitud inválidos.");
   const origen = texto(entrada.origen, "origen"), destino = texto(entrada.destino, "destino");
   if (!Array.isArray(entrada.pasajeros) || entrada.pasajeros.length < 1 || entrada.pasajeros.length > 10) throw new ErrorReserva(400, "Selecciona entre uno y diez pasajeros.");
+  // La cantidad elegida en la compra debe coincidir con los pasajeros enviados (CC-12).
+  if (entrada.cantidad !== undefined && entrada.cantidad !== entrada.pasajeros.length) throw new ErrorReserva(400, "La cantidad de pasajeros no coincide con los asientos elegidos.");
   if (entrada.compradorPresencial && s.rol !== 'oficinista') throw new ErrorReserva(403,'El comprador presencial solo se registra en ventanilla.');
   let presencial: ReturnType<typeof compradorPresencial> | null = null;
   if (entrada.compradorPresencial) {try{presencial=compradorPresencial(entrada.compradorPresencial);}catch(e){throw new ErrorReserva(400,e instanceof Error?e.message:'Comprador inválido.');}}
@@ -61,7 +63,8 @@ export async function crearReserva(s: SesionAutenticada, entrada: Record<string,
     if (p.validacionId && !uuid(p.validacionId)) throw new ErrorReserva(400, "Validación inválida.");
     return { asientoId: p.asientoId, nombres: texto(p.nombres, "nombres"), apellidos: texto(p.apellidos, "apellidos"), ...identidad, nacimiento, validacionId: p.validacionId || null, politicaId: p.politicaId || null, documentoVerificado:p.documentoVerificado===true };
   });
-  if (new Set(pasajeros.map(p => p.asientoId)).size !== pasajeros.length || new Set(pasajeros.map(p => `${p.paisDocumento}:${p.tipoDocumento}:${p.documento}`)).size !== pasajeros.length) throw new ErrorReserva(400, "No repitas asientos ni pasajeros en la reserva.");
+  if (new Set(pasajeros.map(p => p.asientoId)).size !== pasajeros.length) throw new ErrorReserva(400, "Elegiste el mismo asiento para dos pasajeros.");
+  if (new Set(pasajeros.map(p => `${p.paisDocumento}:${p.tipoDocumento}:${p.documento}`)).size !== pasajeros.length) throw new ErrorReserva(400, "Dos pasajeros tienen el mismo documento. Cada boleto es individual.");
   const huella = createHash("sha256").update(JSON.stringify({ comprador, presencial, viaje: entrada.viajeId, origen, destino, pasajeros })).digest("hex");
   const clave = `reserva-solicitud:${s.id}:${entrada.claveIdempotencia}`;
   const id = await prisma.$transaction(async tx => {

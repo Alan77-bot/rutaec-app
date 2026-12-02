@@ -4,6 +4,7 @@ import { consultarPersonalizacion } from '../modules/cooperativas/services/perso
 import '../styles/personalizacion.css'
 import { useSearchParams } from 'react-router-dom'
 import { cooperativaVisible } from '../data/acceso'
+import { EVENTO_IDENTIDAD } from '../data/identidad'
 
 const Contexto = createContext(null)
 export const usePersonalizacion = () => useContext(Contexto)
@@ -14,6 +15,12 @@ export function PersonalizacionProvider({ children }) {
   const [seleccion, setSeleccion] = useState(() => {
     try { return sessionStorage.getItem('rutaec:cooperativa-publica') } catch { return null }
   })
+  // Al cambiar de cuenta se olvida la cooperativa elegida por la anterior.
+  useEffect(() => {
+    const reiniciar = () => setSeleccion(null)
+    window.addEventListener(EVENTO_IDENTIDAD, reiniciar)
+    return () => window.removeEventListener(EVENTO_IDENTIDAD, reiniciar)
+  }, [])
   const explicita = consulta.get('cooperativa')
   const id = cooperativaVisible(sesion, explicita === null ? seleccion : explicita)
   useEffect(() => {
