@@ -47,7 +47,6 @@ async function setup(conFrecuencia = false) {
 }
 function completar() {
   input('Recorrido').props.onChange({ target: { value: ruta.id } })
-  input('Código de frecuencia').props.onChange({ target: { value: 'AMB-LAT-2330' } })
   input('Resolución').props.onChange({ target: { value: 'res-a' } })
   input('Salida').props.onChange({ target: { value: '23:30' } })
 }
@@ -67,7 +66,8 @@ test('un formulario envía recorrido, paradas, resolución y horario en una sola
 test('un error mantiene el formulario y sus datos para corregir, sin crear rutas por separado', async () => {
   await setup(); button('Nueva ruta y frecuencia').props.onClick(); completar(); falla = true
   await nodes(render()).find(n => n.type === 'form').props.onSubmit({ preventDefault() {} })
-  assert.equal(input('Código de frecuencia').props.value, 'AMB-LAT-2330')
+  assert.equal(input('Código de frecuencia').props.value, 'Automático al guardar')
+  assert.equal(input('Código de frecuencia').props.readOnly, true)
   assert.ok(text(render()).includes('La resolución no está vigente'))
   assert.equal(requests.filter(r => r.init.method === 'POST').length, 1)
 })

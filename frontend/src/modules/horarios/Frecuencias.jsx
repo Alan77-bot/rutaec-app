@@ -238,10 +238,9 @@ function FrecuenciasCatalogo({ integrada = false, onTotalChange }) {
           <label>
             Código
             <input
-              value={form.codigo}
-              onChange={(e) => setForm({ ...form, codigo: e.target.value })}
+              value={form.id ? form.codigo : 'Automático al guardar'}
+              readOnly
               placeholder="UIO-AMB-0600"
-              required
             />
           </label>
 

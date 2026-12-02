@@ -20,6 +20,7 @@ export interface Frecuencia {
   hora_salida: string;
   zona_horaria: string;
   activa: boolean;
+  puede_eliminar?: boolean;
   dias: number[];
 }
 
@@ -35,7 +36,7 @@ export interface Resolucion {
 
 export interface FrecuenciaEntrada {
   cooperativa_id?: string;
-  codigo: string;
+  codigo?: string;
   ruta_id: string;
   resolucion_id: string;
   hora_salida: string;
